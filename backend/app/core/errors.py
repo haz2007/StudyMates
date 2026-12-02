@@ -46,6 +46,30 @@ class AppError(Exception):
         self.details = details
 
 
+class NotFoundError(AppError):
+    def __init__(self, code: str = "not_found", message: str = "Not found") -> None:
+        super().__init__(code, message, status_code=status.HTTP_404_NOT_FOUND)
+
+
+class ForbiddenError(AppError):
+    def __init__(
+        self, code: str = "forbidden", message: str = "You are not allowed to do this"
+    ) -> None:
+        super().__init__(code, message, status_code=status.HTTP_403_FORBIDDEN)
+
+
+class ConflictError(AppError):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(code, message, status_code=status.HTTP_409_CONFLICT)
+
+
+class UnauthorizedError(AppError):
+    def __init__(
+        self, code: str = "not_authenticated", message: str = "Authentication required"
+    ) -> None:
+        super().__init__(code, message, status_code=status.HTTP_401_UNAUTHORIZED)
+
+
 def error_body(code: str, message: str, details: Any = None) -> dict[str, Any]:
     return {"error": {"code": code, "message": message, "details": jsonable_encoder(details)}}
 
