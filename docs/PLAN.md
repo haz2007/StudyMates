@@ -13,8 +13,7 @@
 
 1. **Каждый этап заканчивается работающим инкрементом**: код, тесты, зелёный CI. С момента MVP — ещё и задеплоенным.
 2. **Ветка на этап → PR в `main`**, небольшие коммиты в стиле Conventional Commits (`feat:`, `fix:`, `test:`…).
-   **Всё сразу пушится в GitHub** — после каждой завершённой задачи, а не в конце этапа: контейнер разработки временный,
-   а история коммитов в публичном репозитории — часть портфолио.
+   **Изменения пушатся в GitHub** после каждой завершённой задачи, а не в конце этапа.
 3. **Доменная логика отдельно от фреймворка.** Правила, слоты, деньги и права — чистые модули в `backend/app/domain`, тестируются первыми и тщательнее всего.
 4. **Сначала API и тесты, потом UI.**
 5. **Время** хранится в UTC (`timestamptz`), у пользователя есть часовой пояс (IANA). **Деньги** хранятся в копейках (`integer`), никаких `float`.
@@ -23,7 +22,7 @@
 
 ---
 
-## 1. Стек (по умолчанию, можно поменять до старта этапа 0)
+## 1. Стек
 
 | Слой | Выбор | Почему |
 |---|---|---|
@@ -31,12 +30,12 @@
 | БД | **PostgreSQL 16**, SQLAlchemy 2 (async), Alembic | `tstzrange` и exclusion constraints для защиты от двойных бронирований |
 | Фоновые задачи | **Redis + Celery** (+ beat) | синхронизация расписаний, напоминания, отчёты |
 | Telegram | **aiogram 3** | напоминания и действия из бота |
-| Frontend | **React + TypeScript + Vite**, TanStack Query, React Router, Tailwind + shadcn/ui, FullCalendar | стандартный современный стек |
-| API-клиент | генерация из OpenAPI (`openapi-typescript`) | типы фронта и бэка не расходятся |
+| Frontend | **React 19 + TypeScript 5.9 + Vite**, TanStack Query, React Router, Tailwind 4 + shadcn/ui, FullCalendar | стандартный современный стек ([ADR 0002](adr/0002-typescript-5.md)) |
+| API-клиент | `openapi-typescript` + `openapi-fetch` | типы фронта и бэка не расходятся, CI проверяет актуальность |
 | Файлы | S3-совместимое хранилище (MinIO локально) | домашка, вложения |
 | Платежи | ЮKassa (тестовый магазин) | песочница без договора |
 | Оптимизатор | Google OR-Tools (CP-SAT) | автораспределение недели |
-| Качество | pytest, Hypothesis, ruff, mypy, ESLint, Prettier, Playwright, pre-commit | |
+| Качество | pytest, Hypothesis, ruff, mypy (strict), oxlint, Prettier, Vitest, Playwright, pre-commit | |
 | Инфраструктура | Docker Compose, GitHub Actions, Caddy (HTTPS), Sentry | |
 
 ---
@@ -60,8 +59,10 @@ studymates/
 │   └── tests/            # unit / integration / property-based
 ├── frontend/
 │   └── src/{app,pages,features,entities,shared}
-├── infra/                # docker-compose, Caddyfile, скрипты деплоя
+├── infra/                # Caddyfile, скрипты деплоя (к релизу MVP)
 ├── docs/                 # PLAN.md, architecture.md, adr/
+├── compose.yaml          # локальный стек: make dev
+├── Makefile              # частые команды: make help
 └── .github/workflows/
 ```
 
@@ -101,14 +102,14 @@ studymates/
 ## 4. Этапы
 
 ### Этап 0 — Фундамент · ~1 нед
-- [ ] Монорепозиторий, README, `.editorconfig`, `.gitignore`, лицензия
-- [ ] Docker Compose: postgres, redis, backend, frontend, mailpit (локальная почта)
-- [ ] Каркас FastAPI: конфиг (pydantic-settings), `/health`, структурированные логи, единый формат ошибок
-- [ ] SQLAlchemy 2 async + Alembic, первая миграция
-- [ ] Каркас фронтенда: Vite + React + TS, роутинг, TanStack Query, Tailwind + shadcn/ui
-- [ ] Генерация API-клиента из OpenAPI
-- [ ] ruff, mypy, ESLint, Prettier, pre-commit
-- [ ] CI: линт, тесты бэкенда с Postgres, сборка фронтенда
+- [x] Монорепозиторий, README, `.editorconfig`, `.gitignore`, лицензия
+- [x] Docker Compose: postgres, redis, backend, frontend, mailpit (локальная почта)
+- [x] Каркас FastAPI: конфиг (pydantic-settings), `/health`, структурированные логи, единый формат ошибок
+- [x] SQLAlchemy 2 async + Alembic, первая миграция (расширения `citext`, `btree_gist`)
+- [x] Каркас фронтенда: Vite + React + TS, роутинг, TanStack Query, Tailwind (shadcn/ui — вместе с первыми формами в этапе 1)
+- [x] Генерация API-клиента из OpenAPI
+- [x] ruff, mypy, oxlint, Prettier, pre-commit
+- [x] CI: линт, тесты бэкенда с Postgres, сборка фронтенда
 
 **Готово, когда:** `docker compose up` поднимает всё одной командой, CI зелёный.
 
@@ -248,9 +249,9 @@ studymates/
 
 ## 8. Открытые вопросы
 
-- [ ] Подтвердить стек (раздел 1)
+- [x] Стек — раздел 1, решения в `docs/adr/`
 - [ ] Ссылка на расписание вуза (нужна к этапу 2, парсер — к этапу 11)
-- [ ] GitHub-репозиторий `studymates` для кода
+- [x] GitHub-репозиторий: [haz2007/StudyMates](https://github.com/haz2007/StudyMates)
 - [x] Финальное название — **StudyMates**
 - [x] Логотип — знак «Вместе», файлы в `brand/`
 - [ ] Купить домен `studymates.ru` (к релизу MVP; перед покупкой проверить на reg.ru)
