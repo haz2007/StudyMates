@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+/* Brand tokens — keep in sync with brand/README.md */
+@theme {
+  --color-brand-500: #0e7c6b;
+  --color-brand-600: #0a5c50;
+  --color-brand-300: #6eb0a6;
+  --color-brand-50: #e7f2f0;
+  --color-accent-500: #ff7a59;
+  --color-ink: #13201e;
+  --color-ink-muted: #4f5d5a;
+  --color-surface: #f3f6f5;
+  --color-surface-dark: #10211e;
+
+  --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    @apply bg-surface text-ink antialiased;
+  }
+}
