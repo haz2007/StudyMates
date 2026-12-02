@@ -20,7 +20,7 @@ Telegram, домашние задания, непонятные темы, про
 | Статус | Что |
 |---|---|
 | ✅ | Каркас: API, база данных, миграции, фронтенд, Docker, CI |
-| 🔜 | Пользователи и роли: репетитор, ученик, родитель (семейный доступ) |
+| ✅ | Пользователи и роли: репетитор, ученик, родитель; приглашения, семейный доступ с согласием 18+ |
 | 🔜 | Импорт расписания пар (ICS, чётные/нечётные недели) |
 | 🔜 | Движок правил репетитора и поиск свободных слотов |
 | 🔜 | Бронирование, переносы, защита от двойных записей |
@@ -30,7 +30,7 @@ Telegram, домашние задания, непонятные темы, про
 ## Стек
 
 - **Backend:** Python 3.12 · FastAPI · SQLAlchemy 2 (async) · Alembic · PostgreSQL 16 · Redis
-- **Frontend:** React 19 · TypeScript · Vite · TanStack Query · Tailwind CSS
+- **Frontend:** React 19 · TypeScript · Vite · TanStack Query · Tailwind CSS · shadcn/ui
 - **Инфраструктура:** Docker Compose · GitHub Actions · pre-commit
 
 Почему так — в [docs/adr/](docs/adr/).
