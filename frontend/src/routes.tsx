@@ -1,0 +1,70 @@
+import type { RouteObject } from "react-router";
+
+import { AppLayout } from "@/components/AppLayout";
+import { AppIndex, RoleGate } from "@/features/RoleGate";
+import { GuestOnly, RequireAuth } from "@/features/session";
+import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
+import { LoginPage } from "@/pages/auth/LoginPage";
+import { RegisterPage } from "@/pages/auth/RegisterPage";
+import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
+import { HomePage } from "@/pages/HomePage";
+import { InvitePage } from "@/pages/InvitePage";
+import { NotFoundPage } from "@/pages/NotFoundPage";
+import { ParentPage } from "@/pages/parent/ParentPage";
+import { ProfilePage } from "@/pages/ProfilePage";
+import { StudentDetailPage } from "@/pages/students/StudentDetailPage";
+import { StudentPage } from "@/pages/students/StudentPage";
+import { TutorPage } from "@/pages/tutor/TutorPage";
+
+export const routes: RouteObject[] = [
+  { path: "/", element: <HomePage /> },
+  {
+    element: <GuestOnly />,
+    children: [
+      { path: "/login", element: <LoginPage /> },
+      { path: "/register", element: <RegisterPage /> },
+    ],
+  },
+  { path: "/forgot-password", element: <ForgotPasswordPage /> },
+  { path: "/reset-password", element: <ResetPasswordPage /> },
+  { path: "/invite/:token", element: <InvitePage /> },
+  {
+    path: "/app",
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          { index: true, element: <AppIndex /> },
+          {
+            path: "tutor",
+            element: (
+              <RoleGate role="tutor">
+                <TutorPage />
+              </RoleGate>
+            ),
+          },
+          {
+            path: "student",
+            element: (
+              <RoleGate role="student">
+                <StudentPage />
+              </RoleGate>
+            ),
+          },
+          {
+            path: "parent",
+            element: (
+              <RoleGate role="parent">
+                <ParentPage />
+              </RoleGate>
+            ),
+          },
+          { path: "students/:studentId", element: <StudentDetailPage /> },
+          { path: "profile", element: <ProfilePage /> },
+        ],
+      },
+    ],
+  },
+  { path: "*", element: <NotFoundPage /> },
+];

@@ -1,0 +1,89 @@
+import type { components } from "./schema";
+
+type ErrorBody = components["schemas"]["ErrorResponse"];
+
+/** An error answer from the API: `code` is stable, `message` is for developers. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details: unknown;
+
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: unknown,
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+function isErrorBody(value: unknown): value is ErrorBody {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "error" in value &&
+    typeof (value as ErrorBody).error?.code === "string"
+  );
+}
+
+type FetchResult<T> = { data?: T; error?: unknown; response: Response };
+
+/** Returns the data of a successful answer, throws ApiError otherwise. */
+export async function unwrap<T>(call: Promise<FetchResult<T>>): Promise<T> {
+  const { data, error, response } = await call;
+  if (response.ok) return data as T;
+  if (isErrorBody(error)) {
+    const { code, message, details } = error.error;
+    throw new ApiError(response.status, code, message, details);
+  }
+  throw new ApiError(response.status, "http_error", response.statusText);
+}
+
+/** Names of the request fields the backend rejected (from a 422 answer). */
+export function invalidFields(error: unknown): Set<string> {
+  if (!(error instanceof ApiError) || !Array.isArray(error.details)) {
+    return new Set();
+  }
+  const fields = (error.details as { loc?: unknown[] }[])
+    .map((item) => item.loc?.at(-1))
+    .filter((field): field is string => typeof field === "string");
+  return new Set(fields);
+}
+
+const MESSAGES: Record<string, string> = {
+  invalid_credentials: "Неверный email или пароль.",
+  email_taken: "Этот email уже зарегистрирован. Попробуйте войти.",
+  invalid_token:
+    "Ссылка недействительна или уже использована. Запросите новую.",
+  not_authenticated: "Войдите, чтобы продолжить.",
+  invalid_refresh_token: "Сессия закончилась, войдите снова.",
+  forbidden: "У вас нет прав на это действие.",
+  role_required: "Для этого нужна другая роль. Добавьте её в профиле.",
+  role_exists: "Эта роль у вас уже есть.",
+  student_not_found: "Ученик не найден.",
+  tutoring_not_found: "Связь с учеником не найдена.",
+  guardian_link_not_found: "Связь с родителем не найдена.",
+  guardian_link_revoked: "Доступ родителя уже отозван.",
+  birth_date_locked:
+    "Дату рождения нельзя изменить, пока к профилю привязаны родители.",
+  already_linked: "Эта связь уже есть.",
+  invitation_not_found: "Приглашение не найдено. Проверьте ссылку.",
+  invitation_used: "Это приглашение уже принято.",
+  invitation_expired: "Срок действия приглашения истёк. Попросите новое.",
+  invitation_revoked: "Приглашение отменено.",
+  own_invitation: "Нельзя принять собственное приглашение.",
+  validation_error: "Проверьте введённые данные.",
+};
+
+/** A message to show a person, in Russian. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    return MESSAGES[error.code] ?? "Что-то пошло не так. Попробуйте ещё раз.";
+  }
+  return "Сервер недоступен. Проверьте соединение и попробуйте ещё раз.";
+}
