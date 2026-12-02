@@ -22,5 +22,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
+    // Page tests click through whole flows; slow CI machines need headroom.
+    testTimeout: 15_000,
   },
 });

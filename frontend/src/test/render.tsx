@@ -11,7 +11,8 @@ export function renderApp(path: string) {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  const user = userEvent.setup();
+  // No pause between keystrokes: tests type a lot and do not need real timing.
+  const user = userEvent.setup({ delay: null });
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />

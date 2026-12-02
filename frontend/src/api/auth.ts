@@ -25,12 +25,16 @@ export function useMe() {
   return useQuery({ queryKey: meKey, queryFn: fetchMe, staleTime: 60_000 });
 }
 
-/** Forget everything cached for the previous user and remember the new one. */
+/**
+ * Switch the cached user (null after logout) and forget everything cached for the
+ * previous one. The user is set first: RequireAuth reacts to it and unmounts the pages
+ * whose data is being removed.
+ */
 export function startSession(queryClient: QueryClient, me: Me | null) {
+  queryClient.setQueryData(meKey, me);
   queryClient.removeQueries({
     predicate: (query) => query.queryKey[0] !== meKey[0],
   });
-  queryClient.setQueryData(meKey, me);
 }
 
 export function useLogin() {
@@ -56,10 +60,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => unwrap(api.POST("/api/auth/logout")),
     // Even if the server is unreachable, the person wants to be logged out here.
-    onSettled: () => {
-      queryClient.clear();
-      queryClient.setQueryData(meKey, null);
-    },
+    onSettled: () => startSession(queryClient, null),
   });
 }
 

@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation, useSearchParams } from "react-router";
 
 import { useMe } from "@/api/auth";
 import { Loading, QueryError } from "@/components/states";
+import { CurrentUserContext } from "@/features/currentUser";
 import { safeNext, withNext } from "@/features/redirect";
 
 /** Pages under /app: a guest goes to the login page and comes back afterwards. */
@@ -21,7 +22,11 @@ export function RequireAuth() {
     const here = location.pathname + location.search;
     return <Navigate to={withNext("/login", here)} replace />;
   }
-  return <Outlet />;
+  return (
+    <CurrentUserContext value={me}>
+      <Outlet />
+    </CurrentUserContext>
+  );
 }
 
 /** Login and registration: a logged-in user goes straight on. */
