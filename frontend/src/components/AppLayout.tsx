@@ -1,7 +1,6 @@
 import { LogOut, UserRound } from "lucide-react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { Link, NavLink, Outlet } from "react-router";
 
-import { useLogout } from "@/api/auth";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { ROLES } from "@/features/activeRole";
@@ -20,15 +19,7 @@ function navClass({ isActive }: { isActive: boolean }) {
 
 export function AppLayout() {
   const me = useCurrentUser();
-  const logout = useLogout();
-  const navigate = useNavigate();
   const roles = ROLES.filter((role) => me.roles.includes(role));
-
-  function signOut() {
-    logout.mutate(undefined, {
-      onSettled: () => navigate("/login", { replace: true }),
-    });
-  }
 
   return (
     <div className="min-h-dvh">
@@ -56,15 +47,10 @@ export function AppLayout() {
                 <span className="max-w-40 truncate">{me.full_name}</span>
               </NavLink>
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Выйти"
-              title="Выйти"
-              onClick={signOut}
-              disabled={logout.isPending}
-            >
-              <LogOut aria-hidden="true" />
+            <Button asChild variant="ghost" size="icon">
+              <Link to="/logout" aria-label="Выйти" title="Выйти">
+                <LogOut aria-hidden="true" />
+              </Link>
             </Button>
           </div>
         </div>

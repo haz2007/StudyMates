@@ -123,16 +123,32 @@ describe("authentication", () => {
         status: 401,
         body: apiError("invalid_refresh_token"),
       },
+      "GET /api/students/student-1": {
+        body: {
+          id: "student-1",
+          full_name: "Иван",
+          birth_date: null,
+          has_account: true,
+          guardian_consent_required: true,
+          tutorings: [],
+          guardians: [],
+          allowed_actions: ["student.view"],
+        },
+      },
       "POST /api/auth/logout": () => {
         loggedIn = false;
         return { status: 204 };
       },
     });
-    const { router, user } = renderApp("/app/tutor");
+    const { router, user } = renderApp("/app/students/student-1");
 
-    await user.click(await screen.findByRole("button", { name: "Выйти" }));
+    await user.click(await screen.findByRole("link", { name: "Выйти" }));
 
     await screen.findByRole("heading", { name: "Вход" });
-    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    // An intentional logout must not send the next person to the previous user's page.
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/login");
+      expect(router.state.location.search).toBe("");
+    });
   });
 });

@@ -5,6 +5,7 @@ import { AppIndex, RoleGate } from "@/features/RoleGate";
 import { GuestOnly, RequireAuth } from "@/features/session";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { LoginPage } from "@/pages/auth/LoginPage";
+import { LogoutPage } from "@/pages/auth/LogoutPage";
 import { RegisterPage } from "@/pages/auth/RegisterPage";
 import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
 import { HomePage } from "@/pages/HomePage";
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
       { path: "/register", element: <RegisterPage /> },
     ],
   },
+  { path: "/logout", element: <LogoutPage /> },
   { path: "/forgot-password", element: <ForgotPasswordPage /> },
   { path: "/reset-password", element: <ResetPasswordPage /> },
   { path: "/invite/:token", element: <InvitePage /> },
