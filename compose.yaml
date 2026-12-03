@@ -2,6 +2,7 @@
 #   frontend  http://localhost:5173
 #   API       http://localhost:8000/docs
 #   mail      http://localhost:8025  (Mailpit catches all outgoing email)
+#   worker + beat run background jobs (schedule sync)
 
 services:
   db:
@@ -36,7 +37,7 @@ services:
       - "8025:8025"
       - "1025:1025"
 
-  backend:
+  backend: &backend
     build: ./backend
     env_file:
       - path: .env
@@ -54,6 +55,26 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Background jobs: schedule sync now, reminders later.
+  worker:
+    <<: *backend
+    command: celery -A app.workers.celery_app worker --loglevel=INFO --concurrency=2
+    ports: []
+    depends_on:
+      backend:
+        condition: service_started
+      redis:
+        condition: service_healthy
+
+  # Puts periodic jobs on the queue (one instance only).
+  beat:
+    <<: *backend
+    command: celery -A app.workers.celery_app beat --loglevel=INFO --schedule=/tmp/celerybeat-schedule
+    ports: []
+    depends_on:
       redis:
         condition: service_healthy
 

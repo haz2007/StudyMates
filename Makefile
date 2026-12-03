@@ -1,4 +1,4 @@
-.PHONY: help dev down install lint format typecheck test api-types migrate migration
+.PHONY: help dev down install lint format typecheck test api-types migrate migration worker
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -38,3 +38,6 @@ migrate: ## Apply database migrations
 
 migration: ## Create a migration from model changes: make migration m="add users"
 	cd backend && uv run alembic revision --autogenerate -m "$(m)"
+
+worker: ## Run background jobs locally with the scheduler (needs Redis: `docker compose up -d redis`)
+	cd backend && uv run celery -A app.workers.celery_app worker --beat --loglevel=INFO
