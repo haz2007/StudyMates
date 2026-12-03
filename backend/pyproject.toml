@@ -16,6 +16,9 @@ dependencies = [
     "email-validator>=2.2",
     "aiosmtplib>=3.0",
     "tzdata>=2024.1",
+    "icalendar>=6.1",
+    "recurring-ical-events>=3.4",
+    "celery[redis]>=5.4",
 ]
 
 [dependency-groups]
@@ -48,6 +51,11 @@ python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 exclude = ["alembic/versions/"]
+
+[[tool.mypy.overrides]]
+# Neither package ships type information.
+module = ["recurring_ical_events", "celery", "celery.*"]
+ignore_missing_imports = true
 
 [tool.ruff.lint.isort]
 # The local `alembic/` folder holds migrations; the import always means the library.
