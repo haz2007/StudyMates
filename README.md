@@ -21,7 +21,7 @@ Telegram, домашние задания, непонятные темы, про
 |---|---|
 | ✅ | Каркас: API, база данных, миграции, фронтенд, Docker, CI |
 | ✅ | Пользователи и роли: репетитор, ученик, родитель; приглашения, семейный доступ с согласием 18+ |
-| 🔜 | Импорт расписания пар (ICS, чётные/нечётные недели) |
+| ✅ | Расписание пар: шаблон с чётными/нечётными неделями, импорт ICS по ссылке и файлом, фоновая синхронизация, календарь занятости |
 | 🔜 | Движок правил репетитора и поиск свободных слотов |
 | 🔜 | Бронирование, переносы, защита от двойных записей |
 | 🔜 | Telegram-бот с напоминаниями |
@@ -29,8 +29,8 @@ Telegram, домашние задания, непонятные темы, про
 
 ## Стек
 
-- **Backend:** Python 3.12 · FastAPI · SQLAlchemy 2 (async) · Alembic · PostgreSQL 16 · Redis
-- **Frontend:** React 19 · TypeScript · Vite · TanStack Query · Tailwind CSS · shadcn/ui
+- **Backend:** Python 3.12 · FastAPI · SQLAlchemy 2 (async) · Alembic · PostgreSQL 16 · Redis · Celery
+- **Frontend:** React 19 · TypeScript · Vite · TanStack Query · Tailwind CSS · shadcn/ui · FullCalendar
 - **Инфраструктура:** Docker Compose · GitHub Actions · pre-commit
 
 Почему так — в [docs/adr/](docs/adr/).
@@ -59,6 +59,7 @@ make install                                  # зависимости бэке�
 make migrate                                  # миграции
 cd backend && uv run uvicorn app.main:app --reload
 cd frontend && npm run dev                    # в другом терминале
+make worker                                   # фоновые задачи (нужен Redis)
 ```
 
 ## Разработка
