@@ -1,3 +1,5 @@
+import { ICS_ERROR_MESSAGES } from "@/lib/schedule";
+
 import type { components } from "./schema";
 
 type ErrorBody = components["schemas"]["ErrorResponse"];
@@ -80,6 +82,14 @@ const MESSAGES: Record<string, string> = {
   invitation_revoked: "Приглашение отменено.",
   own_invitation: "Нельзя принять собственное приглашение.",
   validation_error: "Проверьте введённые данные.",
+  schedule_source_not_found: "Источник расписания не найден.",
+  place_not_found: "Место не найдено.",
+  not_a_template: "Пары можно редактировать только у шаблона.",
+  too_many_sources: "Можно подключить не больше 10 источников расписания.",
+  too_many_places: "Можно добавить не больше 50 мест.",
+  sync_too_often: "Календарь обновлялся меньше минуты назад. Попробуйте позже.",
+  invalid_range: "Слишком большой период. Выберите не больше 100 дней.",
+  ...ICS_ERROR_MESSAGES,
 };
 
 /** A message to show a person, in Russian. */

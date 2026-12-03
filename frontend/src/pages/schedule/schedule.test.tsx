@@ -1,0 +1,278 @@
+import { screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { CalendarOut, SourceOut, StudentDetail } from "@/api/types";
+import { apiError, makeMe, mockApi } from "@/test/api";
+import { renderApp } from "@/test/render";
+
+function todayAt(hour: number): string {
+  const day = new Date();
+  day.setHours(hour, 0, 0, 0);
+  return day.toISOString();
+}
+
+function source(overrides: Partial<SourceOut> = {}): SourceOut {
+  return {
+    id: "source-1",
+    kind: "template",
+    name: "Пары",
+    timezone: "Europe/Moscow",
+    default_place_id: null,
+    term_start: "2026-09-01",
+    term_end: "2026-12-30",
+    parity_anchor: "2026-09-01",
+    ics_url: null,
+    last_synced_at: "2026-12-03T10:00:00Z",
+    last_sync_error: null,
+    last_sync_changes: {
+      added: 12,
+      updated: 0,
+      removed: 0,
+      skipped: 0,
+      truncated: false,
+    },
+    entries: [
+      {
+        id: "entry-1",
+        weekday: 0,
+        starts_at: "09:00:00",
+        ends_at: "10:30:00",
+        weeks: "every",
+        title: "Матанализ",
+        place_id: null,
+      },
+    ],
+    breaks: [],
+    ...overrides,
+  };
+}
+
+function calendar(overrides: Partial<CalendarOut> = {}): CalendarOut {
+  return {
+    user_id: "user-1",
+    student_id: null,
+    timezone: "Europe/Moscow",
+    allowed_actions: ["calendar.view", "calendar.manage"],
+    sources: [source()],
+    places: [{ id: "place-1", name: "Главный корпус", address: null }],
+    ...overrides,
+  };
+}
+
+const BUSY = [
+  {
+    id: "block-1",
+    source_id: "source-1",
+    starts_at: todayAt(12),
+    ends_at: todayAt(13),
+    title: "Матанализ",
+    location: "ауд. 512",
+    place_id: null,
+  },
+];
+
+describe("schedule", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("shows busy time and what the last sync changed", async () => {
+    mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/schedule": {
+        body: calendar({
+          sources: [
+            source(),
+            source({
+              id: "source-2",
+              kind: "ics_url",
+              name: "ИТМО",
+              ics_url: "https://calendar.example/feed.ics",
+              last_sync_error: "timeout",
+            }),
+          ],
+        }),
+      },
+      "GET /api/schedule/busy": { body: BUSY },
+    });
+    renderApp("/app/schedule");
+
+    expect(
+      await screen.findByRole("heading", { name: "Моё расписание" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Матанализ")).toBeInTheDocument();
+    expect(screen.getByText(/добавлено 12/)).toBeInTheDocument();
+    expect(screen.getByText("calendar.example")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Сервер календаря не ответил вовремя/),
+    ).toBeInTheDocument();
+  });
+
+  it("imports a calendar by link", async () => {
+    let sources = [source()];
+    const { calls } = mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/schedule": () => ({ body: calendar({ sources }) }),
+      "GET /api/schedule/busy": { body: [] },
+      "POST /api/schedule/sources/ics": () => {
+        const created = source({
+          id: "source-2",
+          kind: "ics_url",
+          name: "ИТМО",
+          ics_url: "https://calendar.example/feed.ics",
+        });
+        sources = [...sources, created];
+        return { status: 201, body: created };
+      },
+    });
+    const { user } = renderApp("/app/schedule");
+
+    await user.type(
+      await screen.findByLabelText("Ссылка на календарь"),
+      "webcal://calendar.example/feed.ics",
+    );
+    await user.click(screen.getByRole("button", { name: "Импортировать" }));
+
+    expect(await screen.findByText("ИТМО")).toBeInTheDocument();
+    expect(
+      calls.find((call) => call.path === "/api/schedule/sources/ics")?.body,
+    ).toEqual({ url: "webcal://calendar.example/feed.ics" });
+    expect(screen.getByLabelText("Ссылка на календарь")).toHaveValue("");
+  });
+
+  it("explains why a link was rejected", async () => {
+    mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/schedule": { body: calendar() },
+      "GET /api/schedule/busy": { body: [] },
+      "POST /api/schedule/sources/ics": {
+        status: 400,
+        body: apiError("ics_blocked_address"),
+      },
+    });
+    const { user } = renderApp("/app/schedule");
+
+    await user.type(
+      await screen.findByLabelText("Ссылка на календарь"),
+      "http://192.168.0.1/cal.ics",
+    );
+    await user.click(screen.getByRole("button", { name: "Импортировать" }));
+
+    expect(
+      await screen.findByText(/адреса во внутренней сети/),
+    ).toBeInTheDocument();
+  });
+
+  it("creates a weekly template with odd weeks", async () => {
+    const { calls } = mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/schedule": { body: calendar({ sources: [] }) },
+      "GET /api/schedule/busy": { body: [] },
+      "POST /api/schedule/sources/template": {
+        status: 201,
+        body: source(),
+      },
+    });
+    const { router, user } = renderApp("/app/schedule/template/new");
+
+    await user.type(
+      await screen.findByLabelText("Начало семестра"),
+      "2026-09-01",
+    );
+    await user.type(screen.getByLabelText("Конец семестра"), "2026-12-30");
+    const row = within(screen.getByRole("listitem", { name: "Пара 1" }));
+    await user.selectOptions(row.getByLabelText("День"), "2");
+    await user.selectOptions(row.getByLabelText("Недели"), "odd");
+    await user.type(row.getByLabelText("Предмет"), "Физика");
+    await user.selectOptions(row.getByLabelText("Место"), "place-1");
+    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+
+    await screen.findByRole("heading", { name: "Моё расписание" });
+    expect(router.state.location.pathname).toBe("/app/schedule");
+    expect(
+      calls.find((call) => call.path === "/api/schedule/sources/template")
+        ?.body,
+    ).toEqual({
+      name: "Пары",
+      timezone: "Europe/Moscow",
+      term_start: "2026-09-01",
+      term_end: "2026-12-30",
+      parity_anchor: null,
+      entries: [
+        {
+          id: null,
+          weekday: 2,
+          starts_at: "09:00",
+          ends_at: "10:30",
+          weeks: "odd",
+          title: "Физика",
+          place_id: "place-1",
+        },
+      ],
+      breaks: [],
+    });
+  });
+
+  it("does not send a template with a class that ends before it starts", async () => {
+    const { calls } = mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/schedule": { body: calendar() },
+    });
+    const { user } = renderApp("/app/schedule/template/source-1");
+
+    const row = within(await screen.findByRole("listitem", { name: "Пара 1" }));
+    await user.clear(row.getByLabelText("Конец"));
+    await user.type(row.getByLabelText("Конец"), "08:00");
+    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+
+    expect(
+      await screen.findByText("Пара должна закончиться позже, чем началась."),
+    ).toBeInTheDocument();
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+  });
+
+  it("a tutor sees a student's schedule but cannot change it", async () => {
+    const student = {
+      id: "student-1",
+      full_name: "Иван Ученик",
+      birth_date: null,
+      has_account: true,
+      guardian_consent_required: true,
+      tutorings: [],
+      guardians: [],
+      allowed_actions: ["student.view", "student.schedule"],
+    } satisfies StudentDetail;
+    mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/students/student-1": { body: student },
+      "GET /api/schedule": {
+        body: calendar({
+          user_id: "user-2",
+          allowed_actions: ["calendar.view"],
+        }),
+      },
+      "GET /api/schedule/busy": { body: BUSY },
+    });
+    const { user } = renderApp("/app/students/student-1");
+
+    await user.click(
+      await screen.findByRole("link", { name: "Расписание ученика" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Расписание: Иван Ученик",
+      }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Матанализ")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Удалить" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Импорт календаря" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Добавить шаблон/ }),
+    ).not.toBeInTheDocument();
+  });
+});

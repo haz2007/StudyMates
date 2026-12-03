@@ -13,6 +13,8 @@ import { InvitePage } from "@/pages/InvitePage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ParentPage } from "@/pages/parent/ParentPage";
 import { ProfilePage } from "@/pages/ProfilePage";
+import { SchedulePage } from "@/pages/schedule/SchedulePage";
+import { TemplateEditorPage } from "@/pages/schedule/TemplateEditorPage";
 import { StudentDetailPage } from "@/pages/students/StudentDetailPage";
 import { StudentPage } from "@/pages/students/StudentPage";
 import { TutorPage } from "@/pages/tutor/TutorPage";
@@ -63,6 +65,12 @@ export const routes: RouteObject[] = [
             ),
           },
           { path: "students/:studentId", element: <StudentDetailPage /> },
+          { path: "students/:studentId/schedule", element: <SchedulePage /> },
+          { path: "schedule", element: <SchedulePage /> },
+          {
+            path: "schedule/template/:sourceId",
+            element: <TemplateEditorPage />,
+          },
           { path: "profile", element: <ProfilePage /> },
         ],
       },

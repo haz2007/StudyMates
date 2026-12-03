@@ -28,3 +28,16 @@ export const ALL_PERMISSIONS: GuardianPermissions = {
   finance: true,
   feedback: true,
 };
+
+export type CalendarOut = Schemas["CalendarOut"];
+export type SourceOut = Schemas["SourceOut"];
+export type PlaceOut = Schemas["PlaceOut"];
+export type BusyBlockOut = Schemas["BusyBlockOut"];
+export type TemplateIn = Schemas["TemplateIn"];
+export type TemplateEntryIn = Schemas["TemplateEntryIn"];
+export type BreakIn = Schemas["BreakIn"];
+export type TemplateSourceCreate = Schemas["TemplateSourceCreate"];
+export type IcsSourceCreate = Schemas["IcsSourceCreate"];
+export type SourceUpdate = Schemas["SourceUpdate"];
+export type WeekParity = Schemas["WeekParity"];
+export type SyncChanges = Schemas["SyncChanges"];

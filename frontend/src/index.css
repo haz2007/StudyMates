@@ -20,3 +20,40 @@
     @apply bg-surface text-ink antialiased;
   }
 }
+
+/* FullCalendar in the brand's colours (the calendar injects its own base styles). */
+.fc {
+  --fc-border-color: rgb(19 32 30 / 0.08);
+  --fc-button-bg-color: #ffffff;
+  --fc-button-border-color: rgb(19 32 30 / 0.15);
+  --fc-button-text-color: var(--color-ink);
+  --fc-button-hover-bg-color: var(--color-surface);
+  --fc-button-hover-border-color: rgb(19 32 30 / 0.2);
+  --fc-button-active-bg-color: var(--color-brand-50);
+  --fc-button-active-border-color: var(--color-brand-300);
+  --fc-today-bg-color: rgb(231 242 240 / 0.6);
+  --fc-now-indicator-color: var(--color-accent-500);
+  --fc-event-border-color: transparent;
+  font-size: 0.875rem;
+}
+
+.fc .fc-button {
+  border-radius: 0.75rem;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.fc .fc-toolbar-title {
+  font-size: 1.125rem;
+  font-weight: 900;
+}
+
+.fc .fc-event {
+  border-radius: 0.5rem;
+  padding: 1px 2px;
+}
+
+.fc .fc-header-toolbar {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

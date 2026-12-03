@@ -1,4 +1,4 @@
-import { LogOut, UserRound } from "lucide-react";
+import { CalendarDays, LogOut, UserRound } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router";
 
 import { Logo } from "@/components/Logo";
@@ -41,6 +41,13 @@ export function AppLayout() {
             </nav>
           ) : null}
           <div className="ml-auto flex items-center gap-1">
+            <Button asChild variant="ghost" size="sm">
+              <NavLink to="/app/schedule" end>
+                <CalendarDays aria-hidden="true" />
+                <span className="hidden sm:inline">Расписание</span>
+                <span className="sr-only sm:hidden">Расписание</span>
+              </NavLink>
+            </Button>
             <Button asChild variant="ghost" size="sm">
               <NavLink to="/app/profile">
                 <UserRound aria-hidden="true" />

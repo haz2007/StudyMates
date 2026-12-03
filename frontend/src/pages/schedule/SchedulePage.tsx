@@ -1,0 +1,102 @@
+import { ArrowLeft } from "lucide-react";
+import { lazy, Suspense } from "react";
+import { Link, useParams } from "react-router";
+
+import { ApiError } from "@/api/errors";
+import { useCalendar } from "@/api/schedule";
+import { useStudent } from "@/api/students";
+import { PageHeader } from "@/components/AppLayout";
+import { EmptyState, Loading, QueryError } from "@/components/states";
+import { Card, CardContent } from "@/components/ui/card";
+import { allows } from "@/lib/permissions";
+
+import { AddIcsCard } from "./AddIcsCard";
+import { PlacesCard } from "./PlacesCard";
+import { SourcesCard } from "./SourcesCard";
+
+// FullCalendar is large: it loads only when a calendar is opened.
+const BusyCalendar = lazy(() =>
+  import("./BusyCalendar").then((module) => ({
+    default: module.BusyCalendar,
+  })),
+);
+
+/**
+ * /app/schedule — your own busy time; /app/students/:studentId/schedule — a student's,
+ * seen by their tutor or parent. What can be changed follows `allowed_actions`.
+ */
+export function SchedulePage() {
+  const { studentId } = useParams();
+  const calendar = useCalendar(studentId);
+  const student = useStudent(studentId);
+
+  const back = studentId ? (
+    <Link
+      to={`/app/students/${studentId}`}
+      className="inline-flex items-center gap-1 self-start text-sm font-semibold text-ink-muted hover:text-ink"
+    >
+      <ArrowLeft aria-hidden="true" className="size-4" />К ученику
+    </Link>
+  ) : null;
+
+  if (calendar.isPending) return <Loading />;
+  if (calendar.error) {
+    return (
+      <>
+        {back}
+        {calendar.error instanceof ApiError && calendar.error.status === 404 ? (
+          <EmptyState>
+            Расписание не найдено или у вас нет к нему доступа.
+          </EmptyState>
+        ) : (
+          <QueryError
+            error={calendar.error}
+            onRetry={() => void calendar.refetch()}
+          />
+        )}
+      </>
+    );
+  }
+
+  const { sources, places, allowed_actions } = calendar.data;
+  const canManage = allows(allowed_actions, "calendar.manage");
+  const title = student.data
+    ? `Расписание: ${student.data.full_name}`
+    : studentId
+      ? "Расписание ученика"
+      : "Моё расписание";
+
+  return (
+    <>
+      {back}
+      <PageHeader
+        title={title}
+        description="Пары и другие дела, когда заниматься нельзя. По ним подбирается время занятий."
+      />
+      <Card>
+        <CardContent>
+          <Suspense fallback={<Loading label="Загружаем календарь…" />}>
+            <BusyCalendar
+              studentId={studentId}
+              sources={sources}
+              places={places}
+            />
+          </Suspense>
+        </CardContent>
+      </Card>
+      <SourcesCard
+        sources={sources}
+        studentId={studentId}
+        canManage={canManage}
+      />
+      {canManage ? <AddIcsCard studentId={studentId} /> : null}
+      {canManage || places.length > 0 ? (
+        <PlacesCard
+          places={places}
+          studentId={studentId}
+          canManage={canManage}
+        />
+      ) : null}
+    </>
+  );
+}

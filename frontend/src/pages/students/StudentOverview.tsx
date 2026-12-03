@@ -1,4 +1,8 @@
+import { CalendarDays } from "lucide-react";
+import { Link } from "react-router";
+
 import type { StudentDetail } from "@/api/types";
+import { Button } from "@/components/ui/button";
 import { allows } from "@/lib/permissions";
 
 import { EditStudentCard } from "./EditStudentCard";
@@ -24,6 +28,18 @@ export function StudentOverview({
 
   return (
     <>
+      {can("student.schedule") ? (
+        <Button asChild variant="outline" className="self-start">
+          <Link
+            to={
+              isSelf ? "/app/schedule" : `/app/students/${student.id}/schedule`
+            }
+          >
+            <CalendarDays aria-hidden="true" />
+            {isSelf ? "Моё расписание" : "Расписание ученика"}
+          </Link>
+        </Button>
+      ) : null}
       <TutoringsCard student={student} isSelf={isSelf} />
       {showGuardians ? (
         <GuardiansCard student={student} isSelf={isSelf} />
