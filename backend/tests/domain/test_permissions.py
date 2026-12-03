@@ -210,6 +210,54 @@ def test_guardian_cannot_raise_own_permissions() -> None:
     assert can(PARENT_FULL, Action.GUARDIAN_LINK_REVOKE, link) is True
 
 
+def managed_child(*guardians: GuardianAccess) -> StudentFacts:
+    return StudentFacts(
+        student_id=uuid4(),
+        user_id=None,
+        birth_date=MINOR_BIRTH_DATE,
+        tutor_ids=frozenset({TUTOR}),
+        guardians=guardians,
+        today=TODAY,
+    )
+
+
+def test_last_manager_of_a_child_without_account_cannot_leave() -> None:
+    child = managed_child(
+        GuardianAccess(PARENT_FULL, ALL_GUARDIAN_PERMISSIONS, consented=False),
+        GuardianAccess(PARENT_LIMITED, LIMITED, consented=False),
+        # A revoked manager does not count.
+        GuardianAccess(PARENT_REVOKED, ALL_GUARDIAN_PERMISSIONS, consented=False, active=False),
+    )
+    own_link = GuardianLinkFacts(guardian_id=PARENT_FULL, student=child)
+    limited_link = GuardianLinkFacts(guardian_id=PARENT_LIMITED, student=child)
+
+    assert child.manager_ids == {PARENT_FULL}
+    assert can(PARENT_FULL, Action.GUARDIAN_LINK_REVOKE, own_link) is False
+    # The others still come and go.
+    assert can(PARENT_LIMITED, Action.GUARDIAN_LINK_REVOKE, limited_link) is True
+    assert can(PARENT_FULL, Action.GUARDIAN_LINK_REVOKE, limited_link) is True
+
+
+def test_one_of_two_managers_can_leave_or_remove_the_other() -> None:
+    child = managed_child(
+        GuardianAccess(PARENT_FULL, ALL_GUARDIAN_PERMISSIONS, consented=False),
+        GuardianAccess(PARENT_PENDING, ALL_GUARDIAN_PERMISSIONS, consented=False),
+    )
+    first = GuardianLinkFacts(guardian_id=PARENT_FULL, student=child)
+    second = GuardianLinkFacts(guardian_id=PARENT_PENDING, student=child)
+
+    assert can(PARENT_FULL, Action.GUARDIAN_LINK_REVOKE, first) is True
+    assert can(PARENT_FULL, Action.GUARDIAN_LINK_REVOKE, second) is True
+    assert can(PARENT_PENDING, Action.GUARDIAN_LINK_REVOKE, first) is True
+
+
+def test_students_with_an_account_have_no_managers() -> None:
+    assert STUDENTS["minor"].manager_ids == frozenset()
+    link = GuardianLinkFacts(guardian_id=PARENT_FULL, student=STUDENTS["minor"])
+    # A parent of a minor with an account can always leave.
+    assert can(PARENT_FULL, Action.GUARDIAN_LINK_REVOKE, link) is True
+
+
 @pytest.mark.parametrize("action", [a for a in Action if a not in STUDENT_ACTIONS])
 def test_actions_of_other_resources_are_denied_on_a_student(action: Action) -> None:
     assert can(SELF, action, STUDENTS["adult"]) is False

@@ -24,7 +24,6 @@ import { allows, permissionsSummary } from "@/lib/permissions";
 type Props = { student: StudentDetail; isSelf: boolean };
 
 export function GuardiansCard({ student, isSelf }: Props) {
-  const canManage = allows(student.allowed_actions, "student.manage_guardians");
   const minorWithAccount =
     isSelf && student.has_account && !student.guardian_consent_required;
 
@@ -52,8 +51,8 @@ export function GuardiansCard({ student, isSelf }: Props) {
               <GuardianRow
                 key={guardian.link_id}
                 guardian={guardian}
+                student={student}
                 isSelf={isSelf}
-                canManage={canManage}
               />
             ))}
           </ul>
@@ -65,12 +64,12 @@ export function GuardiansCard({ student, isSelf }: Props) {
 
 function GuardianRow({
   guardian,
+  student,
   isSelf,
-  canManage,
 }: {
   guardian: GuardianOut;
+  student: StudentDetail;
   isSelf: boolean;
-  canManage: boolean;
 }) {
   const me = useCurrentUser();
   const consent = useConsent();
@@ -79,8 +78,12 @@ function GuardianRow({
 
   const isMe = guardian.guardian_id === me.id;
   const pending = guardian.consent_status === "pending";
-  const canEdit = canManage && !isMe;
-  const canRevoke = canManage || isMe;
+  // The API says what the current user may do with this link: no rules duplicated here.
+  const can = (action: GuardianOut["allowed_actions"][number]) =>
+    allows(guardian.allowed_actions, action);
+  // A child without an account always keeps a parent in charge.
+  const lastManager =
+    isMe && !student.has_account && !can("guardian_link.revoke");
 
   function revokeAccess() {
     const question = isMe
@@ -101,7 +104,7 @@ function GuardianRow({
           {permissionsSummary(guardian.permissions)}
         </span>
         <div className="ml-auto flex flex-wrap gap-1">
-          {isSelf && pending ? (
+          {pending && can("guardian_link.consent") ? (
             <Button
               size="sm"
               disabled={consent.isPending}
@@ -110,12 +113,12 @@ function GuardianRow({
               Разрешить доступ
             </Button>
           ) : null}
-          {canEdit && !editing ? (
+          {can("guardian_link.edit") && !editing ? (
             <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
               Права
             </Button>
           ) : null}
-          {canRevoke ? (
+          {can("guardian_link.revoke") ? (
             <Button
               variant="ghost"
               size="sm"
@@ -131,6 +134,12 @@ function GuardianRow({
           ) : null}
         </div>
       </div>
+      {lastManager ? (
+        <p className="text-xs text-ink-muted">
+          Вы единственный родитель с полным доступом. Чтобы выйти, сначала
+          пригласите другого родителя с полным доступом.
+        </p>
+      ) : null}
       <FormError error={consent.error ?? revoke.error} />
       {editing ? (
         <EditPermissions guardian={guardian} onDone={() => setEditing(false)} />

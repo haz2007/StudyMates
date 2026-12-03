@@ -11,7 +11,8 @@ Rules in short:
   finance, feedback;
 - a student who is an adult and has an account decides which guardians see their data:
   a guardian link gives access only after the student's consent;
-- a student without an account is managed by guardians with full access.
+- a student without an account is managed by guardians with full access, and at least
+  one of them must stay: the last manager cannot leave.
 """
 
 from dataclasses import dataclass
@@ -41,6 +42,9 @@ class Action(StrEnum):
 
 
 STUDENT_ACTIONS = tuple(action for action in Action if action.value.startswith("student."))
+GUARDIAN_LINK_ACTIONS = tuple(
+    action for action in Action if action.value.startswith("guardian_link.")
+)
 
 
 class GuardianPermission(StrEnum):
@@ -106,6 +110,17 @@ class StudentFacts:
     def guardian_link_grants_access(self, link: GuardianAccess) -> bool:
         return link.active and (link.consented or not self.needs_guardian_consent)
 
+    @property
+    def manager_ids(self) -> frozenset[UUID]:
+        """Guardians in charge of a student without an account: those with full access."""
+        if self.has_account:
+            return frozenset()
+        return frozenset(
+            link.guardian_id
+            for link in self.guardians
+            if link.has_full_access and self.guardian_link_grants_access(link)
+        )
+
     def effective_guardian(self, user_id: UUID) -> GuardianAccess | None:
         """The user's guardian link if it currently gives access to the student."""
         for link in self.guardians:
@@ -127,6 +142,11 @@ class GuardianLinkFacts:
     guardian_id: UUID
     student: StudentFacts
 
+    @property
+    def is_last_manager(self) -> bool:
+        """Removing this link would leave a student without an account with nobody in charge."""
+        return self.student.manager_ids == {self.guardian_id}
+
 
 Resource = StudentFacts | TutoringFacts | GuardianLinkFacts
 
@@ -147,7 +167,7 @@ def _can_on_student(user_id: UUID, action: Action, student: StudentFacts) -> boo
     is_tutor = user_id in student.tutor_ids
     guardian = student.effective_guardian(user_id)
     # A guardian with full access manages a student who has no account.
-    is_manager = guardian is not None and guardian.has_full_access and not student.has_account
+    is_manager = user_id in student.manager_ids
 
     match action:
         case Action.STUDENT_VIEW:
@@ -200,7 +220,10 @@ def _can_on_guardian_link(user_id: UUID, action: Action, link: GuardianLinkFacts
             # Nobody raises their own permissions.
             return manages_guardians and user_id != link.guardian_id
         case Action.GUARDIAN_LINK_REVOKE:
-            # A guardian can always leave; the student (or a managing parent) can remove them.
+            # A guardian can leave and the student (or a managing parent) can remove them,
+            # but a child without an account is never left without a manager.
+            if link.is_last_manager:
+                return False
             return user_id == link.guardian_id or manages_guardians
         case _:
             return False

@@ -5,8 +5,10 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from app.domain.permissions import (
+    GUARDIAN_LINK_ACTIONS,
     STUDENT_ACTIONS,
     Action,
+    GuardianLinkFacts,
     GuardianPermission,
     StudentFacts,
     can,
@@ -58,6 +60,9 @@ class GuardianOut(BaseModel):
     guardian_name: str
     permissions: GuardianPermissions
     consent_status: ConsentStatus
+    allowed_actions: list[Action] = Field(
+        description="What the current user may do with this guardian link"
+    )
 
 
 class StudentDetail(BaseModel):
@@ -119,13 +124,17 @@ def consent_status(link: GuardianLink, facts: StudentFacts) -> ConsentStatus:
     return "granted" if link.consented_at is not None else "pending"
 
 
-def guardian_out(link: GuardianLink, facts: StudentFacts) -> GuardianOut:
+def guardian_out(link: GuardianLink, facts: StudentFacts, actor_id: UUID) -> GuardianOut:
+    link_facts = GuardianLinkFacts(guardian_id=link.guardian_id, student=facts)
     return GuardianOut(
         link_id=link.id,
         guardian_id=link.guardian_id,
         guardian_name=link.guardian.full_name,
         permissions=GuardianPermissions.from_set(link.permissions),
         consent_status=consent_status(link, facts),
+        allowed_actions=[
+            action for action in GUARDIAN_LINK_ACTIONS if can(actor_id, action, link_facts)
+        ],
     )
 
 
@@ -159,7 +168,7 @@ def student_detail(student: StudentProfile, facts: StudentFacts, actor_id: UUID)
             for tutoring in sorted(student.tutorings, key=lambda t: t.created_at)
         ],
         guardians=[
-            guardian_out(link, facts)
+            guardian_out(link, facts, actor_id)
             for link in sorted(student.guardian_links, key=lambda link: link.created_at)
             if link.active
         ],

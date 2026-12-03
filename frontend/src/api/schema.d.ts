@@ -503,6 +503,11 @@ export interface components {
              * @enum {string}
              */
             consent_status: "not_required" | "pending" | "granted";
+            /**
+             * Allowed Actions
+             * @description What the current user may do with this guardian link
+             */
+            allowed_actions: components["schemas"]["Action"][];
         };
         /** GuardianPermissions */
         GuardianPermissions: {

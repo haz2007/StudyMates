@@ -16,9 +16,16 @@ def link_not_found() -> NotFoundError:
     return NotFoundError("guardian_link_not_found", "Guardian link not found")
 
 
-async def _load(
-    session: AsyncSession, actor_id: UUID, link_id: UUID, action: Action
-) -> tuple[GuardianLink, StudentProfile]:
+def last_guardian() -> ConflictError:
+    return ConflictError(
+        "last_guardian",
+        "A child without an account needs at least one guardian with full access",
+    )
+
+
+async def _facts(
+    session: AsyncSession, actor_id: UUID, link_id: UUID
+) -> tuple[GuardianLink, StudentProfile, GuardianLinkFacts, bool]:
     link = await session.get(GuardianLink, link_id)
     if link is None:
         raise link_not_found()
@@ -27,13 +34,14 @@ async def _load(
     facts = students.facts_for(student)
     # A parent waiting for consent sees their own request, but not the student.
     visible = actor_id == link.guardian_id or can(actor_id, Action.STUDENT_VIEW, facts)
-    require(
-        actor_id,
-        action,
-        GuardianLinkFacts(guardian_id=link.guardian_id, student=facts),
-        visible=visible,
-        not_found=link_not_found(),
-    )
+    return link, student, GuardianLinkFacts(guardian_id=link.guardian_id, student=facts), visible
+
+
+async def _load(
+    session: AsyncSession, actor_id: UUID, link_id: UUID, action: Action
+) -> tuple[GuardianLink, StudentProfile]:
+    link, student, link_facts, visible = await _facts(session, actor_id, link_id)
+    require(actor_id, action, link_facts, visible=visible, not_found=link_not_found())
     return link, student
 
 
@@ -78,7 +86,18 @@ async def update_permissions(
 
 
 async def revoke(session: AsyncSession, actor: User, link_id: UUID) -> None:
-    link, student = await _load(session, actor.id, link_id, Action.GUARDIAN_LINK_REVOKE)
+    link, student, link_facts, visible = await _facts(session, actor.id, link_id)
+    # Only the last manager themselves can hit this: anyone else who may remove a
+    # manager is a manager too. Say why instead of a bare 403.
+    if actor.id == link.guardian_id and link_facts.is_last_manager:
+        raise last_guardian()
+    require(
+        actor.id,
+        Action.GUARDIAN_LINK_REVOKE,
+        link_facts,
+        visible=visible,
+        not_found=link_not_found(),
+    )
     if not link.active:
         return
     link.revoked_at = utcnow()

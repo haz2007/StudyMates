@@ -189,6 +189,11 @@ describe("family and invitations", () => {
         finance: false,
         feedback: false,
       },
+      allowed_actions: [
+        "guardian_link.consent",
+        "guardian_link.edit",
+        "guardian_link.revoke",
+      ] as StudentDetail["allowed_actions"],
     };
     const { calls } = mockApi({
       "GET /api/me": {
@@ -254,6 +259,44 @@ describe("family and invitations", () => {
       full_name: "Маша",
       birth_date: null,
     });
+  });
+
+  it("the only parent of a child without an account cannot leave", async () => {
+    mockApi({
+      "GET /api/me": { body: makeMe({ roles: ["parent"], tutor: null }) },
+      "GET /api/students/child-1": {
+        body: student({
+          id: "child-1",
+          full_name: "Маша",
+          has_account: false,
+          guardian_consent_required: false,
+          guardians: [
+            {
+              link_id: "link-1",
+              guardian_id: "user-1",
+              guardian_name: "Анна Петрова",
+              permissions: {
+                schedule: true,
+                homework: true,
+                finance: true,
+                feedback: true,
+              },
+              consent_status: "not_required",
+              // The API leaves out revoke for the last parent in charge.
+              allowed_actions: [],
+            },
+          ],
+        }),
+      },
+    });
+    renderApp("/app/students/child-1");
+
+    expect(
+      await screen.findByText(/Вы единственный родитель с полным доступом/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Отказаться" }),
+    ).not.toBeInTheDocument();
   });
 
   it("a user without the role is offered to add it", async () => {

@@ -207,6 +207,47 @@ async def test_parent_manages_a_child_without_account(make_client: ClientFactory
     ).status_code == 403
 
 
+async def test_last_parent_of_a_child_without_account_cannot_leave(
+    make_client: ClientFactory,
+) -> None:
+    parent, second_parent = make_client(), make_client()
+    await register(parent, "parent")
+    await register(second_parent, "parent")
+    child = (await parent.post("/api/children", json={"full_name": "Маша"})).json()
+    [own] = child["guardians"]
+    assert "guardian_link.revoke" not in own["allowed_actions"]
+
+    alone = await parent.delete(f"/api/guardian-links/{own['link_id']}")
+    assert alone.status_code == 409
+    assert alone.json()["error"]["code"] == "last_guardian"
+
+    # With a second parent in charge, the first one may leave.
+    await accept(second_parent, await invite_guardian(parent, child["id"]))
+    guardians = (await get_student(parent, child["id"]))["guardians"]
+    assert all("guardian_link.revoke" in g["allowed_actions"] for g in guardians)
+    assert (await parent.delete(f"/api/guardian-links/{own['link_id']}")).status_code == 204
+    # Now the second parent is the last one.
+    [last] = (await get_student(second_parent, child["id"]))["guardians"]
+    assert (await second_parent.delete(f"/api/guardian-links/{last['link_id']}")).status_code == 409
+
+
+async def test_guardian_link_actions_follow_the_policy(make_client: ClientFactory) -> None:
+    tutor, student, parent = make_client(), make_client(), make_client()
+    me = await tutor_with_student(tutor, student, birth_date=ADULT_BIRTH_DATE)
+    await register(parent, "parent")
+    await accept(parent, await invite_guardian(tutor, me["student"]["id"]))
+
+    [seen_by_student] = (await get_student(student, me["student"]["id"]))["guardians"]
+    [seen_by_tutor] = (await get_student(tutor, me["student"]["id"]))["guardians"]
+
+    assert seen_by_student["allowed_actions"] == [
+        "guardian_link.consent",
+        "guardian_link.edit",
+        "guardian_link.revoke",
+    ]
+    assert seen_by_tutor["allowed_actions"] == []
+
+
 async def test_children_require_the_parent_role(client: AsyncClient) -> None:
     await register(client, "tutor")
 

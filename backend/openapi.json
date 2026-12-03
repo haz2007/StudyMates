@@ -1347,6 +1347,14 @@
               "granted"
             ],
             "title": "Consent Status"
+          },
+          "allowed_actions": {
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            },
+            "type": "array",
+            "title": "Allowed Actions",
+            "description": "What the current user may do with this guardian link"
           }
         },
         "type": "object",
@@ -1355,7 +1363,8 @@
           "guardian_id",
           "guardian_name",
           "permissions",
-          "consent_status"
+          "consent_status",
+          "allowed_actions"
         ],
         "title": "GuardianOut"
       },
