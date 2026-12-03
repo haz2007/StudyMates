@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     # Auth cookies are sent over HTTPS only; must be true in production.
     cookie_secure: bool = False
 
+    # Busy time is expanded this many days ahead; feeds by link are re-read this often.
+    schedule_horizon_days: int = 180
+    ics_sync_interval_minutes: int = 360
+
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_username: str | None = None

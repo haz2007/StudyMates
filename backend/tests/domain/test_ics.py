@@ -96,6 +96,19 @@ class TestRecurrence:
         assert len(result.intervals) == 3
         assert result.skipped == 1
 
+    def test_single_event_is_keyed_by_uid(self) -> None:
+        before = """
+            UID:exam
+            DTSTART:20260910T100000Z
+            DTEND:20260910T120000Z
+        """
+        moved = before.replace("20260910T10", "20260911T10").replace("20260910T12", "20260911T12")
+
+        [first] = expand(calendar(before)).intervals
+        [second] = expand(calendar(moved)).intervals
+
+        assert first.key == second.key == "exam"
+
     def test_duration_instead_of_end(self) -> None:
         event = """
             UID:lab

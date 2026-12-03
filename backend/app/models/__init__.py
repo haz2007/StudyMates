@@ -5,12 +5,21 @@ from app.models.auth import PasswordResetToken, RefreshSession
 from app.models.base import Base
 from app.models.guardian import GuardianLink
 from app.models.invitation import Invitation, InvitationKind, InvitationStatus
+from app.models.schedule import (
+    BusyBlock,
+    Place,
+    ScheduleBreak,
+    ScheduleSource,
+    SourceKind,
+    TemplateEntry,
+)
 from app.models.tutoring import LessonFormat, TutorStudent
 from app.models.user import ParentProfile, Role, StudentProfile, TutorProfile, User
 
 __all__ = [
     "AuditLog",
     "Base",
+    "BusyBlock",
     "GuardianLink",
     "Invitation",
     "InvitationKind",
@@ -18,9 +27,14 @@ __all__ = [
     "LessonFormat",
     "ParentProfile",
     "PasswordResetToken",
+    "Place",
     "RefreshSession",
     "Role",
+    "ScheduleBreak",
+    "ScheduleSource",
+    "SourceKind",
     "StudentProfile",
+    "TemplateEntry",
     "TutorProfile",
     "TutorStudent",
     "User",

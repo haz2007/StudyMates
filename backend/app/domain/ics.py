@@ -7,8 +7,8 @@ this module decides what counts as busy time and turns every occurrence into a U
 - all-day events (holidays, birthdays, "week 5" markers) are not busy time;
 - cancelled events and events marked as free (TRANSP:TRANSPARENT) are not busy time;
 - floating times (no time zone) are read in the time zone of the source;
-- the key is UID + the original start of the occurrence (RECURRENCE-ID), so a moved
-  occurrence updates the stored block instead of creating a new one;
+- the key of a single event is its UID, of a series occurrence UID + its original start
+  (RECURRENCE-ID), so a moved event updates the stored block instead of replacing it;
 - the same occurrence listed twice (duplicate UIDs) is kept once;
 - at most `MAX_OCCURRENCES` occurrences are taken, so a FREQ=MINUTELY rule cannot
   exhaust memory.
@@ -86,16 +86,34 @@ def _moment(component: Component, name: str) -> date | datetime | None:
     return moment if isinstance(moment, date) else None
 
 
-def _occurrence_key(component: Component, start: datetime, zone: ZoneInfo) -> str:
+def _uid(component: Component) -> str:
+    uid = _text(component.get("UID"), 255)
+    if uid:
+        return uid
+    # Not allowed by RFC 5545, but exported files sometimes lack it.
+    summary = _text(component.get("SUMMARY"), TITLE_MAX_LENGTH)
+    return "no-uid-" + hashlib.sha256(summary.encode()).hexdigest()[:16]
+
+
+def _recurring_uids(calendar: Calendar) -> set[str]:
+    """UIDs of series: a rule, extra dates or overridden occurrences."""
+    return {
+        _uid(event)
+        for event in calendar.walk("VEVENT")
+        if any(name in event for name in ("RRULE", "RDATE", "RECURRENCE-ID"))
+    }
+
+
+def _stamp(moment: datetime) -> str:
+    return moment.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+
+def _occurrence_key(component: Component, uid: str, start: datetime, zone: ZoneInfo) -> str:
+    """An occurrence of a series: UID + its original start (RECURRENCE-ID)."""
     original = _moment(component, "RECURRENCE-ID")
     if isinstance(original, datetime):
-        start = _aware(original, zone).astimezone(UTC)
-    uid = _text(component.get("UID"), 255)
-    if not uid:
-        # Not allowed by RFC 5545, but exported files sometimes lack it.
-        summary = _text(component.get("SUMMARY"), TITLE_MAX_LENGTH)
-        uid = "no-uid-" + hashlib.sha256(summary.encode()).hexdigest()[:16]
-    return f"{uid}@{start.strftime('%Y%m%dT%H%M%SZ')}"
+        start = _aware(original, zone)
+    return f"{uid}@{_stamp(start)}"
 
 
 def _is_busy(component: Component) -> bool:
@@ -125,6 +143,7 @@ def expand_ics(
     in UTC, or covered by X-WR-TIMEZONE keep their own zone.
     """
     zone = ZoneInfo(timezone)
+    recurring = _recurring_uids(calendar)
     stop_after = window_end + _FLOATING_MARGIN
     intervals: dict[str, BusyInterval] = {}
     skipped = 0
@@ -156,7 +175,9 @@ def expand_ics(
         if not _is_busy(component) or ends_at <= starts_at:
             skipped += 1
             continue
-        key = _occurrence_key(component, starts_at, zone)
+        uid = _uid(component)
+        # A single event is its UID: moving it updates the block, not replaces it.
+        key = _occurrence_key(component, uid, starts_at, zone) if uid in recurring else uid
         if key in intervals:
             continue
         intervals[key] = BusyInterval(

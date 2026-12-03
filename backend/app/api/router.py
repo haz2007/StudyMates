@@ -1,6 +1,15 @@
 from fastapi import APIRouter
 
-from app.api.routes import auth, guardian_links, health, invitations, me, students, tutor
+from app.api.routes import (
+    auth,
+    guardian_links,
+    health,
+    invitations,
+    me,
+    schedule,
+    students,
+    tutor,
+)
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(health.router)
@@ -10,3 +19,4 @@ api_router.include_router(tutor.router)
 api_router.include_router(students.router)
 api_router.include_router(guardian_links.router)
 api_router.include_router(invitations.router)
+api_router.include_router(schedule.router)

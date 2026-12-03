@@ -9,6 +9,7 @@ import pytest
 from app.domain.permissions import (
     ALL_GUARDIAN_PERMISSIONS,
     Action,
+    CalendarFacts,
     GuardianAccess,
     GuardianLinkFacts,
     GuardianPermission,
@@ -269,6 +270,56 @@ def test_student_actions_are_denied_on_a_link() -> None:
 
     assert can(SELF, Action.STUDENT_VIEW, link) is False
     assert can(TUTOR, Action.STUDENT_VIEW, tutoring) is False
+
+
+# Who sees and who changes a student's busy time (their calendar).
+CALENDAR_MATRIX = {
+    "adult": (
+        {"self", "tutor", "parent_full", "parent_limited"},
+        {"self"},
+    ),
+    "minor": (
+        {"self", "tutor", "parent_full", "parent_limited", "parent_pending"},
+        {"self"},
+    ),
+    # A child without an account: the parents in charge keep the timetable.
+    "managed": (
+        {"tutor", "parent_full", "parent_limited", "parent_pending"},
+        {"parent_full", "parent_pending"},
+    ),
+}
+
+
+@pytest.mark.parametrize("student", CALENDAR_MATRIX)
+@pytest.mark.parametrize("persona", PERSONAS)
+def test_calendar_of_a_student(student: str, persona: str) -> None:
+    facts = STUDENTS[student]
+    calendar = CalendarFacts(owner_user_id=facts.user_id, student=facts)
+    viewers, managers = CALENDAR_MATRIX[student]
+    user_id = PERSONAS[persona]
+
+    assert can(user_id, Action.CALENDAR_VIEW, calendar) is (persona in viewers)
+    assert can(user_id, Action.CALENDAR_MANAGE, calendar) is (persona in managers)
+
+
+def test_calendar_of_a_tutor_is_private() -> None:
+    calendar = CalendarFacts(owner_user_id=TUTOR)
+
+    for persona, user_id in PERSONAS.items():
+        expected = persona == "tutor"
+        assert can(user_id, Action.CALENDAR_VIEW, calendar) is expected
+        assert can(user_id, Action.CALENDAR_MANAGE, calendar) is expected
+
+
+def test_parent_without_schedule_permission_does_not_see_the_calendar() -> None:
+    child = managed_child(
+        GuardianAccess(PARENT_FULL, ALL_GUARDIAN_PERMISSIONS, consented=False),
+        GuardianAccess(PARENT_LIMITED, frozenset({GuardianPermission.HOMEWORK}), consented=False),
+    )
+    calendar = CalendarFacts(owner_user_id=None, student=child)
+
+    assert can(PARENT_LIMITED, Action.CALENDAR_VIEW, calendar) is False
+    assert can(PARENT_FULL, Action.CALENDAR_VIEW, calendar) is True
 
 
 def test_turning_18_suspends_guardian_access_until_consent() -> None:

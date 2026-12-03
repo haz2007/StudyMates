@@ -377,6 +377,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calendar
+         * @description Sources, places and what the current user may do with this calendar.
+         */
+        get: operations["get_calendar_api_schedule_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/busy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Busy
+         * @description Busy blocks that overlap [start, end).
+         */
+        get: operations["list_busy_api_schedule_busy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Place */
+        post: operations["create_place_api_schedule_places_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/places/{place_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Place
+         * @description Sources, classes and busy blocks at this place keep existing without a place.
+         */
+        delete: operations["delete_place_api_schedule_places__place_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Place */
+        patch: operations["update_place_api_schedule_places__place_id__patch"];
+        trace?: never;
+    };
+    "/api/schedule/sources/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Template Source
+         * @description A weekly class timetable with odd/even weeks, a term and breaks.
+         */
+        post: operations["create_template_source_api_schedule_sources_template_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/sources/ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Ics Source
+         * @description Import an iCalendar feed: a link is downloaded now and re-read in the background,
+         *     a file's content is imported once. A link that does not work is rejected (ics_* codes).
+         */
+        post: operations["create_ics_source_api_schedule_sources_ics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/sources/{source_id}/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Template
+         * @description Replace the term, breaks and classes. Send a class's id to keep it.
+         */
+        put: operations["replace_template_api_schedule_sources__source_id__template_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Source
+         * @description Removes the source with all its busy blocks.
+         */
+        delete: operations["delete_source_api_schedule_sources__source_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Source */
+        patch: operations["update_source_api_schedule_sources__source_id__patch"];
+        trace?: never;
+    };
+    "/api/schedule/sources/{source_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Source
+         * @description Re-read the source now; `last_sync_changes` tells what changed.
+         */
+        post: operations["sync_source_api_schedule_sources__source_id__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -408,7 +588,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "student.view" | "student.edit" | "student.schedule" | "student.homework" | "student.finance" | "student.feedback" | "student.invite_guardian" | "student.manage_guardians" | "tutoring.view" | "tutoring.edit" | "guardian_link.consent" | "guardian_link.edit" | "guardian_link.revoke";
+        Action: "student.view" | "student.edit" | "student.schedule" | "student.homework" | "student.finance" | "student.feedback" | "student.invite_guardian" | "student.manage_guardians" | "tutoring.view" | "tutoring.edit" | "guardian_link.consent" | "guardian_link.edit" | "guardian_link.revoke" | "calendar.view" | "calendar.manage";
         /** AddRoleRequest */
         AddRoleRequest: {
             role: components["schemas"]["Role"];
@@ -417,6 +597,91 @@ export interface components {
              * @description Students only
              */
             birth_date?: string | null;
+        };
+        /** BreakIn */
+        BreakIn: {
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /** BreakOut */
+        BreakOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Title */
+            title: string;
+        };
+        /** BusyBlockOut */
+        BusyBlockOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Title */
+            title: string;
+            /** Location */
+            location: string | null;
+            /** Place Id */
+            place_id: string | null;
+        };
+        /**
+         * CalendarOut
+         * @description A person's busy-time setup: whose it is, what the viewer may do, sources and places.
+         */
+        CalendarOut: {
+            /** User Id */
+            user_id: string | null;
+            /** Student Id */
+            student_id: string | null;
+            /** Timezone */
+            timezone: string;
+            /** Allowed Actions */
+            allowed_actions: components["schemas"]["Action"][];
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+            /** Places */
+            places: components["schemas"]["PlaceOut"][];
         };
         /** ChildItem */
         ChildItem: {
@@ -551,6 +816,22 @@ export interface components {
             version: string;
             checks: components["schemas"]["HealthChecks"];
         };
+        /**
+         * IcsSourceCreate
+         * @description A link to a feed (kept in sync) or the text of an .ics file (imported once).
+         */
+        IcsSourceCreate: {
+            /** Name */
+            name?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+            /** Default Place Id */
+            default_place_id?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Content */
+            content?: string | null;
+        };
         /** InvitationCreated */
         InvitationCreated: {
             invitation: components["schemas"]["InvitationOut"];
@@ -672,6 +953,32 @@ export interface components {
              */
             email: string;
         };
+        /** PlaceIn */
+        PlaceIn: {
+            /** Name */
+            name: string;
+            /** Address */
+            address?: string | null;
+        };
+        /** PlaceOut */
+        PlaceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Address */
+            address: string | null;
+        };
+        /** PlaceUpdate */
+        PlaceUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Address */
+            address?: string | null;
+        };
         /** RegisterRequest */
         RegisterRequest: {
             /**
@@ -700,6 +1007,52 @@ export interface components {
          * @enum {string}
          */
         Role: "tutor" | "student" | "parent";
+        /**
+         * SourceKind
+         * @enum {string}
+         */
+        SourceKind: "template" | "ics_url" | "ics_file";
+        /** SourceOut */
+        SourceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["SourceKind"];
+            /** Name */
+            name: string;
+            /** Timezone */
+            timezone: string;
+            /** Default Place Id */
+            default_place_id: string | null;
+            /** Term Start */
+            term_start: string | null;
+            /** Term End */
+            term_end: string | null;
+            /** Parity Anchor */
+            parity_anchor: string | null;
+            /** Ics Url */
+            ics_url: string | null;
+            /** Last Synced At */
+            last_synced_at: string | null;
+            /** Last Sync Error */
+            last_sync_error: string | null;
+            last_sync_changes: components["schemas"]["SyncChanges"] | null;
+            /** Entries */
+            entries: components["schemas"]["TemplateEntryOut"][];
+            /** Breaks */
+            breaks: components["schemas"]["BreakOut"][];
+        };
+        /** SourceUpdate */
+        SourceUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+            /** Default Place Id */
+            default_place_id?: string | null;
+        };
         /** StudentDetail */
         StudentDetail: {
             /**
@@ -787,6 +1140,114 @@ export interface components {
             /** Duration Minutes */
             duration_minutes: number;
             format: components["schemas"]["LessonFormat"];
+        };
+        /** SyncChanges */
+        SyncChanges: {
+            /** Added */
+            added: number;
+            /** Updated */
+            updated: number;
+            /** Removed */
+            removed: number;
+            /** Skipped */
+            skipped: number;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** TemplateEntryIn */
+        TemplateEntryIn: {
+            /** Id */
+            id?: string | null;
+            /**
+             * Weekday
+             * @description 0 is Monday
+             */
+            weekday: number;
+            /**
+             * Starts At
+             * Format: time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: time
+             */
+            ends_at: string;
+            /** @default every */
+            weeks: components["schemas"]["WeekParity"];
+            /** Title */
+            title: string;
+            /** Place Id */
+            place_id?: string | null;
+        };
+        /** TemplateEntryOut */
+        TemplateEntryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Weekday */
+            weekday: number;
+            /**
+             * Starts At
+             * Format: time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: time
+             */
+            ends_at: string;
+            weeks: components["schemas"]["WeekParity"];
+            /** Title */
+            title: string;
+            /** Place Id */
+            place_id: string | null;
+        };
+        /** TemplateIn */
+        TemplateIn: {
+            /**
+             * Term Start
+             * Format: date
+             */
+            term_start: string;
+            /**
+             * Term End
+             * Format: date
+             */
+            term_end: string;
+            /** Parity Anchor */
+            parity_anchor?: string | null;
+            /** Entries */
+            entries?: components["schemas"]["TemplateEntryIn"][];
+            /** Breaks */
+            breaks?: components["schemas"]["BreakIn"][];
+        };
+        /** TemplateSourceCreate */
+        TemplateSourceCreate: {
+            /**
+             * Term Start
+             * Format: date
+             */
+            term_start: string;
+            /**
+             * Term End
+             * Format: date
+             */
+            term_end: string;
+            /** Parity Anchor */
+            parity_anchor?: string | null;
+            /** Entries */
+            entries?: components["schemas"]["TemplateEntryIn"][];
+            /** Breaks */
+            breaks?: components["schemas"]["BreakIn"][];
+            /** Name */
+            name: string;
+            /** Timezone */
+            timezone?: string | null;
+            /** Default Place Id */
+            default_place_id?: string | null;
         };
         /** TutorProfileOut */
         TutorProfileOut: {
@@ -885,6 +1346,11 @@ export interface components {
             duration_minutes?: number | null;
             format?: components["schemas"]["LessonFormat"] | null;
         };
+        /**
+         * WeekParity
+         * @enum {string}
+         */
+        WeekParity: "every" | "odd" | "even";
     };
     responses: never;
     parameters: never;
@@ -1631,6 +2097,376 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AcceptInvitationResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_calendar_api_schedule_get: {
+        parameters: {
+            query?: {
+                /** @description A student's calendar instead of your own */
+                student_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_busy_api_schedule_busy_get: {
+        parameters: {
+            query: {
+                /** @description Inclusive, with a time zone */
+                start: string;
+                /** @description Exclusive, at most 100 days after start */
+                end: string;
+                /** @description A student's calendar instead of your own */
+                student_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusyBlockOut"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_place_api_schedule_places_post: {
+        parameters: {
+            query?: {
+                /** @description A student's calendar instead of your own */
+                student_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_place_api_schedule_places__place_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                place_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_place_api_schedule_places__place_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                place_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_template_source_api_schedule_sources_template_post: {
+        parameters: {
+            query?: {
+                /** @description A student's calendar instead of your own */
+                student_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateSourceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_ics_source_api_schedule_sources_ics_post: {
+        parameters: {
+            query?: {
+                /** @description A student's calendar instead of your own */
+                student_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IcsSourceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    replace_template_api_schedule_sources__source_id__template_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_source_api_schedule_sources__source_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_source_api_schedule_sources__source_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sync_source_api_schedule_sources__source_id__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
                 };
             };
             /** @description Error */

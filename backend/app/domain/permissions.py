@@ -12,7 +12,9 @@ Rules in short:
 - a student who is an adult and has an account decides which guardians see their data:
   a guardian link gives access only after the student's consent;
 - a student without an account is managed by guardians with full access, and at least
-  one of them must stay: the last manager cannot leave.
+  one of them must stay: the last manager cannot leave;
+- a calendar (busy time) is seen by whoever may see the student's schedule, and changed
+  only by its owner or, for a child without an account, by the parents in charge.
 """
 
 from dataclasses import dataclass
@@ -40,11 +42,15 @@ class Action(StrEnum):
     GUARDIAN_LINK_EDIT = "guardian_link.edit"
     GUARDIAN_LINK_REVOKE = "guardian_link.revoke"
 
+    CALENDAR_VIEW = "calendar.view"
+    CALENDAR_MANAGE = "calendar.manage"
+
 
 STUDENT_ACTIONS = tuple(action for action in Action if action.value.startswith("student."))
 GUARDIAN_LINK_ACTIONS = tuple(
     action for action in Action if action.value.startswith("guardian_link.")
 )
+CALENDAR_ACTIONS = tuple(action for action in Action if action.value.startswith("calendar."))
 
 
 class GuardianPermission(StrEnum):
@@ -148,7 +154,19 @@ class GuardianLinkFacts:
         return self.student.manager_ids == {self.guardian_id}
 
 
-Resource = StudentFacts | TutoringFacts | GuardianLinkFacts
+@dataclass(frozen=True)
+class CalendarFacts:
+    """Whose busy time this is.
+
+    A tutor's calendar has only `owner_user_id`. A student's calendar has `student` too;
+    for a child without an account `owner_user_id` is None.
+    """
+
+    owner_user_id: UUID | None
+    student: StudentFacts | None = None
+
+
+Resource = StudentFacts | TutoringFacts | GuardianLinkFacts | CalendarFacts
 
 
 def can(user_id: UUID, action: Action, resource: Resource) -> bool:
@@ -160,6 +178,8 @@ def can(user_id: UUID, action: Action, resource: Resource) -> bool:
             return _can_on_tutoring(user_id, action, resource)
         case GuardianLinkFacts():
             return _can_on_guardian_link(user_id, action, resource)
+        case CalendarFacts():
+            return _can_on_calendar(user_id, action, resource)
 
 
 def _can_on_student(user_id: UUID, action: Action, student: StudentFacts) -> bool:
@@ -225,5 +245,22 @@ def _can_on_guardian_link(user_id: UUID, action: Action, link: GuardianLinkFacts
             if link.is_last_manager:
                 return False
             return user_id == link.guardian_id or manages_guardians
+        case _:
+            return False
+
+
+def _can_on_calendar(user_id: UUID, action: Action, calendar: CalendarFacts) -> bool:
+    is_owner = calendar.owner_user_id is not None and calendar.owner_user_id == user_id
+    student = calendar.student
+    match action:
+        case Action.CALENDAR_VIEW:
+            return is_owner or (
+                student is not None and can(user_id, Action.STUDENT_SCHEDULE, student)
+            )
+        case Action.CALENDAR_MANAGE:
+            # Parents change the timetable only of a child who has no account of their own.
+            return is_owner or (
+                student is not None and not student.has_account and user_id in student.manager_ids
+            )
         case _:
             return False
