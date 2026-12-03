@@ -14,10 +14,13 @@ import socket
 import ssl
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
+import certifi
 import httpcore
+import structlog
 
 MAX_ICS_BYTES = 5 * 1024 * 1024
 MAX_REDIRECTS = 3
@@ -25,6 +28,8 @@ TOTAL_TIMEOUT_SECONDS = 20.0
 _TIMEOUTS = {"connect": 5.0, "read": 10.0, "write": 5.0, "pool": 5.0}
 _REDIRECTS = {301, 302, 303, 307, 308}
 USER_AGENT = "StudyMates calendar sync"
+
+logger = structlog.get_logger(__name__)
 
 Resolver = Callable[[str, int], Awaitable[list[str]]]
 
@@ -194,7 +199,7 @@ async def fetch_ics(
     """GET the feed. Tests replace `network` and `resolver`; the address check stays."""
     url = normalize_url(url)
     pool = httpcore.AsyncConnectionPool(
-        ssl_context=ssl.create_default_context(),
+        ssl_context=tls_context(),
         network_backend=PublicOnlyBackend(network, resolver),
         max_connections=1,
     )
@@ -204,8 +209,44 @@ async def fetch_ics(
     except IcsFetchError:
         raise
     except (TimeoutError, httpcore.TimeoutException) as error:
-        raise IcsFetchError("timeout", "The calendar server did not answer in time") from error
+        raise _failed(
+            "timeout", "The calendar server did not answer in time", url, error
+        ) from error
     except httpcore.UnsupportedProtocol as error:
-        raise IcsFetchError("invalid_url", "Use an http, https or webcal link") from error
+        raise _failed("invalid_url", "Use an http, https or webcal link", url, error) from error
     except (httpcore.NetworkError, httpcore.ProtocolError, OSError) as error:
-        raise IcsFetchError("unreachable", "Could not connect to the calendar server") from error
+        if _is_tls_error(error):
+            raise _failed(
+                "tls_error", "The calendar server's certificate could not be verified", url, error
+            ) from error
+        raise _failed(
+            "unreachable", "Could not connect to the calendar server", url, error
+        ) from error
+
+
+@lru_cache
+def tls_context() -> ssl.SSLContext:
+    """Root certificates from certifi: the same on every machine and in Docker, unlike
+    the system store (a python.org build on macOS has none until a script is run)."""
+    return ssl.create_default_context(cafile=certifi.where())
+
+
+def _is_tls_error(error: BaseException) -> bool:
+    seen: BaseException | None = error
+    while seen is not None:
+        if isinstance(seen, ssl.SSLError):
+            return True
+        seen = seen.__cause__ or seen.__context__
+    return False
+
+
+def _failed(code: str, message: str, url: str, error: BaseException) -> IcsFetchError:
+    """The user sees the code; the log keeps the real cause. Only the host is logged:
+    the rest of a feed link is often a private token."""
+    logger.warning(
+        "ics_fetch_failed",
+        code=code,
+        host=urlsplit(url).hostname,
+        error=f"{type(error).__name__}: {error}",
+    )
+    return IcsFetchError(code, message)

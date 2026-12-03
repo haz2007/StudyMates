@@ -2,6 +2,7 @@
 
 import asyncio
 import ipaddress
+import ssl
 from collections.abc import Iterable
 from typing import Any
 
@@ -36,6 +37,7 @@ class FakeNetwork(httpcore.AsyncNetworkBackend):
         self.responses = list(responses)
         self.connected: list[tuple[str, int]] = []
         self.requests: list[bytes] = []
+        self.bad_certificate = False
 
     async def connect_tcp(
         self,
@@ -52,6 +54,11 @@ class FakeNetwork(httpcore.AsyncNetworkBackend):
         class Stream(httpcore.AsyncMockStream):
             async def write(self, buffer: bytes, timeout: float | None = None) -> None:  # noqa: ASYNC109
                 network.requests[-1] += buffer
+
+            async def start_tls(self, *args: Any, **kwargs: Any) -> httpcore.AsyncNetworkStream:
+                if network.bad_certificate:
+                    raise ssl.SSLCertVerificationError("unable to get local issuer certificate")
+                return self
 
         return Stream(list(self.responses.pop(0)))
 
@@ -271,3 +278,18 @@ class TestFetch:
             await ics_fetch.resolve("does-not-exist.invalid", 443)
 
         assert error.value.code == "unreachable"
+
+
+async def test_certificate_problem_is_reported_as_such() -> None:
+    network = FakeNetwork(http_response())
+    network.bad_certificate = True
+
+    with pytest.raises(IcsFetchError) as error:
+        await fetch_ics("https://calendar.example/feed.ics", network=network, resolver=resolver({}))
+
+    assert error.value.code == "tls_error"
+
+
+def test_root_certificates_do_not_depend_on_the_system() -> None:
+    # A python.org build on macOS has an empty system store; certifi always has roots.
+    assert len(ics_fetch.tls_context().get_ca_certs()) > 100
