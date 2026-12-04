@@ -26,7 +26,7 @@ typecheck: ## Run mypy and tsc
 	cd frontend && npm run typecheck
 
 test: ## Run all tests (backend needs Postgres: `docker compose up -d db`)
-	cd backend && uv run pytest
+	cd backend && uv run pytest --cov=app.domain --cov-report=term-missing:skip-covered --cov-fail-under=90
 	cd frontend && npm test
 
 api-types: ## Regenerate openapi.json and the frontend API types after changing the API

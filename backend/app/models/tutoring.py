@@ -5,13 +5,11 @@ from enum import StrEnum
 from sqlalchemy import CheckConstraint, Enum, ForeignKey, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.domain.rules import LessonFormat
 from app.models.base import Base
 from app.models.user import StudentProfile, User
 
-
-class LessonFormat(StrEnum):
-    ONLINE = "online"
-    OFFLINE = "offline"
+__all__ = ["LessonFormat", "TutorStudent", "str_enum"]
 
 
 def str_enum(enum: type[StrEnum], name: str) -> Enum:

@@ -45,8 +45,8 @@ jobs:
         run: uv run ruff format --check .
       - name: Type check
         run: uv run mypy app tests alembic
-      - name: Tests
-        run: uv run pytest
+      - name: Tests (the domain module stays at 90 % coverage or more)
+        run: uv run pytest --cov=app.domain --cov-report=term-missing:skip-covered --cov-fail-under=90
       - name: OpenAPI schema is up to date
         run: |
           uv run python -m scripts.export_openapi
