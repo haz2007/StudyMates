@@ -144,6 +144,31 @@ class TestTemplate:
             ("Матанализ", f"{MONDAY.isoformat()}T07:40:00Z")
         ]
 
+    async def test_marking_a_class_online_updates_its_blocks(self, client: AsyncClient) -> None:
+        await register(client, "tutor")
+        source = (await client.post("/api/schedule/sources/template", json=template())).json()
+        assert all(entry["online"] is False for entry in source["entries"])
+        assert all(block["online"] is False for block in await busy(client))
+
+        entries = [{**e, "online": e["title"] == "Физика"} for e in source["entries"]]
+        body = template(entries=entries)
+        del body["name"], body["timezone"]
+        response = await client.put(f"/api/schedule/sources/{source['id']}/template", json=body)
+
+        assert response.status_code == 200, response.text
+        updated = response.json()
+        assert {e["title"]: e["online"] for e in updated["entries"]} == {
+            "Матанализ": False,
+            "Физика": True,
+        }
+        changes = updated["last_sync_changes"]
+        assert changes["updated"] > 0
+        assert changes["added"] == changes["removed"] == 0
+        assert {(b["title"], b["online"]) for b in await busy(client)} == {
+            ("Матанализ", False),
+            ("Физика", True),
+        }
+
     @pytest.mark.parametrize(
         "change",
         [

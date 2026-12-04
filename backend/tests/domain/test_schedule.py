@@ -215,3 +215,12 @@ class TestValidation:
         [busy] = expand_template(schedule, utc(2026, 9, 7), utc(2026, 9, 8))
 
         assert busy.place_id == place
+
+    def test_online_flag_is_kept(self) -> None:
+        schedule = template(
+            TemplateEntry("e", 0, time(9), time(10), WeekParity.EVERY, "Семинар", online=True)
+        )
+
+        [busy] = expand_template(schedule, utc(2026, 9, 7), utc(2026, 9, 8))
+
+        assert busy.online

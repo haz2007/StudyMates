@@ -19,6 +19,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -137,6 +138,7 @@ class TemplateEntry(Base):
     weeks: Mapped[WeekParity] = mapped_column(str_enum(WeekParity, "week_parity"))
     title: Mapped[str] = mapped_column(String(200))
     place_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("places.id", ondelete="SET NULL"))
+    online: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     source: Mapped[ScheduleSource] = relationship(back_populates="entries", lazy="raise")
 
@@ -178,5 +180,6 @@ class BusyBlock(Base):
     title: Mapped[str] = mapped_column(String(200))
     location: Mapped[str | None] = mapped_column(String(300))
     place_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("places.id", ondelete="SET NULL"))
+    online: Mapped[bool] = mapped_column(default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())

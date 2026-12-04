@@ -8,6 +8,7 @@ import pytest
 from app.domain.intervals import Interval, IntervalSet
 from app.domain.rules import (
     Buffer,
+    ClassFilter,
     DailyLimit,
     DateSpan,
     DaysOff,
@@ -43,9 +44,21 @@ def day_window(day: date, days: int = 1) -> Interval:
 
 
 def block(
-    start: datetime, end: datetime, place_id: object = None, title: str = "Пара"
+    start: datetime,
+    end: datetime,
+    place_id: object = None,
+    title: str = "Пара",
+    *,
+    online: bool = False,
 ) -> BusyInterval:
-    return BusyInterval(f"b-{start.isoformat()}", start, end, title, place_id=place_id)  # type: ignore[arg-type]
+    return BusyInterval(
+        f"b-{start.isoformat()}",
+        start,
+        end,
+        title,
+        place_id=place_id,  # type: ignore[arg-type]
+        online=online,
+    )
 
 
 def closed(
@@ -180,6 +193,28 @@ class TestBuffer:
             Interval(utc(MONDAY, 13), utc(MONDAY, 13, 30)),
         ]
 
+    def test_only_after_the_chosen_classes(self) -> None:
+        in_person = block(utc(MONDAY, 9), utc(MONDAY, 10))
+        online = block(utc(MONDAY, 12), utc(MONDAY, 13), online=True)
+        busy = (in_person, online)
+        window = day_window(MONDAY)
+        after_in_person = Interval(utc(MONDAY, 10), utc(MONDAY, 10, 30))
+        after_online = Interval(utc(MONDAY, 13), utc(MONDAY, 13, 30))
+        assert closed(Buffer(30), window, busy=busy) == [after_in_person, after_online]
+        offline_only = Buffer(30, classes=ClassFilter.OFFLINE)
+        assert closed(offline_only, window, busy=busy) == [after_in_person]
+        online_only = Buffer(30, classes=ClassFilter.ONLINE)
+        assert closed(online_only, window, busy=busy) == [after_online]
+
+    def test_names_the_class_it_follows(self) -> None:
+        busy = (block(utc(MONDAY, 9), utc(MONDAY, 10), title="Матанализ"),)
+        person = Person(Side.OWN, MOSCOW, busy=busy, rules=(Rule("r", Buffer(30)),))
+        zones = person_zones(person, day_window(MONDAY), LessonFormat.ONLINE)
+        assert [(zone.reason.kind, zone.reason.title) for zone in zones] == [
+            (ZoneKind.BUSY, "Матанализ"),
+            (ZoneKind.BUFFER, "Матанализ"),
+        ]
+
     def test_buffer_of_a_block_before_the_window_reaches_into_it(self) -> None:
         busy = (block(utc(MONDAY, 22), utc(MONDAY, 23, 30)),)
         window = day_window(MONDAY + timedelta(days=1))
@@ -197,9 +232,33 @@ class TestTravel:
             Interval(utc(MONDAY, 10), utc(MONDAY, 10, 45)),
         ]
 
-    def test_online_lessons_need_no_travel(self) -> None:
+    def test_an_online_lesson_after_an_in_person_class_still_needs_travel(self) -> None:
         busy = (block(utc(MONDAY, 9), utc(MONDAY, 10)),)
-        assert closed(Travel(30), day_window(MONDAY), busy=busy) == []
+        assert closed(Travel(30), day_window(MONDAY), busy=busy) == [
+            Interval(utc(MONDAY, 8, 30), utc(MONDAY, 9)),
+            Interval(utc(MONDAY, 10), utc(MONDAY, 10, 30)),
+        ]
+
+    def test_nobody_travels_between_an_online_class_and_an_online_lesson(self) -> None:
+        busy = (block(utc(MONDAY, 9), utc(MONDAY, 10), online=True),)
+        window = day_window(MONDAY)
+        assert closed(Travel(30), window, busy=busy) == []
+        # To an in-person lesson one still has to get there from the call.
+        assert closed(Travel(30), window, busy=busy, lesson_format=LessonFormat.OFFLINE) == [
+            Interval(utc(MONDAY, 8, 30), utc(MONDAY, 9)),
+            Interval(utc(MONDAY, 10), utc(MONDAY, 10, 30)),
+        ]
+
+    def test_only_around_the_chosen_classes(self) -> None:
+        busy = (
+            block(utc(MONDAY, 9), utc(MONDAY, 10)),
+            block(utc(MONDAY, 12), utc(MONDAY, 13), online=True),
+        )
+        rule = Travel(30, classes=ClassFilter.OFFLINE)
+        assert closed(rule, day_window(MONDAY), busy=busy, lesson_format=LessonFormat.OFFLINE) == [
+            Interval(utc(MONDAY, 8, 30), utc(MONDAY, 9)),
+            Interval(utc(MONDAY, 10), utc(MONDAY, 10, 30)),
+        ]
 
     def test_zero_minutes_close_nothing(self) -> None:
         busy = (block(utc(MONDAY, 9), utc(MONDAY, 10), place_id=DORM),)

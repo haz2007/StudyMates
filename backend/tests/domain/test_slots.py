@@ -169,7 +169,7 @@ class TestExplain:
         assert not verdict.available
         assert [(r.kind, r.side, r.title) for r in verdict.reasons] == [
             (ZoneKind.BUSY, Side.PARTNER, "Матанализ"),
-            (ZoneKind.BUFFER, Side.PARTNER, None),
+            (ZoneKind.BUFFER, Side.PARTNER, "Матанализ"),
         ]
 
     def test_outside_working_hours(self) -> None:

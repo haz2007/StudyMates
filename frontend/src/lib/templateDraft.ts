@@ -12,6 +12,8 @@ export type EntryDraft = {
   weeks: WeekParity;
   title: string;
   place_id: string;
+  /** Held online: no travel to it. */
+  online: boolean;
 };
 
 export type BreakDraft = {
@@ -49,6 +51,7 @@ export function newEntry(weekday = 0): EntryDraft {
     weeks: "every",
     title: "",
     place_id: "",
+    online: false,
   };
 }
 
@@ -85,6 +88,7 @@ export function draftOf(source: SourceOut): TemplateDraft {
       weeks: entry.weeks,
       title: entry.title,
       place_id: entry.place_id ?? "",
+      online: entry.online,
     })),
     breaks: source.breaks.map((pause) => ({
       key: newKey(),
@@ -144,6 +148,7 @@ export function parseDraft(draft: TemplateDraft): ParsedDraft {
         weeks: entry.weeks,
         title: entry.title.trim(),
         place_id: entry.place_id || null,
+        online: entry.online,
       })),
       breaks: draft.breaks.map((pause) => ({
         start_date: pause.start_date,

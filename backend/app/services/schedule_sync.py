@@ -99,6 +99,7 @@ def _template_intervals(
                 weeks=entry.weeks,
                 title=entry.title,
                 place_id=entry.place_id or source.default_place_id,
+                online=entry.online,
             )
             for entry in source.entries
         ),
@@ -157,6 +158,7 @@ def _differs(block: BusyBlock, interval: BusyInterval) -> bool:
         or block.title != interval.title
         or block.location != interval.location
         or block.place_id != interval.place_id
+        or block.online != interval.online
     )
 
 
@@ -191,6 +193,7 @@ async def _apply(
                     title=interval.title,
                     location=interval.location,
                     place_id=interval.place_id,
+                    online=interval.online,
                 )
             )
             added += 1
@@ -200,6 +203,7 @@ async def _apply(
             block.title = interval.title
             block.location = interval.location
             block.place_id = interval.place_id
+            block.online = interval.online
             updated += 1
     for block in by_key.values():
         await session.delete(block)

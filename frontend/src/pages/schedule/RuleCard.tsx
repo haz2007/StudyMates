@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
-import { RULE_HINTS, RULE_LABELS, type RuleDraft } from "@/lib/rules";
+import {
+  CLASS_FILTER_HINT,
+  CLASS_FILTERS,
+  RULE_HINTS,
+  RULE_LABELS,
+  type RuleDraft,
+} from "@/lib/rules";
 import { WEEKDAYS } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
 
@@ -283,16 +289,38 @@ function RuleFields({
       );
       return (
         <div className="flex flex-col gap-3">
-          <MinutesField
-            label="Минут"
-            hint={
-              places.length > 0
-                ? "Для мест ниже можно указать своё время."
-                : undefined
-            }
-            value={rule.minutes}
-            onChange={(minutes) => onChange({ ...rule, minutes })}
-          />
+          <div className="flex flex-wrap items-start gap-3">
+            <MinutesField
+              label="Минут"
+              hint={
+                places.length > 0
+                  ? "Для мест ниже можно указать своё время."
+                  : undefined
+              }
+              value={rule.minutes}
+              onChange={(minutes) => onChange({ ...rule, minutes })}
+            />
+            <div className="max-w-xs">
+              <Field label="Для каких пар" hint={CLASS_FILTER_HINT}>
+                <Select
+                  className="w-48"
+                  value={rule.classes}
+                  onChange={(event) =>
+                    onChange({
+                      ...rule,
+                      classes: event.target.value as typeof rule.classes,
+                    })
+                  }
+                >
+                  {CLASS_FILTERS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          </div>
           {overrides.map((item, index) => (
             <Row
               key={item.place_id}

@@ -35,7 +35,8 @@ export function BusyCalendar({
     return (busy.data ?? []).map((block) => {
       const where = [
         block.place_id ? placeName.get(block.place_id) : null,
-        block.location,
+        // A meeting link says little in a small box: "Онлайн" says what matters.
+        block.online ? "Онлайн" : block.location,
       ].filter(Boolean);
       return {
         id: block.id,

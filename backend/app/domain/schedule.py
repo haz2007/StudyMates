@@ -73,6 +73,8 @@ class TemplateEntry:
     weeks: WeekParity
     title: str
     place_id: UUID | None = None
+    online: bool = False
+    """Held online: no one needs to travel to it."""
 
     def __post_init__(self) -> None:
         if not 0 <= self.weekday <= 6:
@@ -104,6 +106,8 @@ class BusyInterval:
     title: str
     place_id: UUID | None = None
     location: str | None = None
+    online: bool = False
+    """Held online, from the template or a link in the event's location."""
 
     def __post_init__(self) -> None:
         if self.starts_at.tzinfo is None or self.ends_at.tzinfo is None:
@@ -156,6 +160,7 @@ def expand_template(
                 ends_at=to_utc(day, entry.end, zone),
                 title=entry.title,
                 place_id=entry.place_id,
+                online=entry.online,
             )
             if interval.overlaps(window_start, window_end):
                 intervals.append(interval)

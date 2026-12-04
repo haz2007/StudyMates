@@ -92,27 +92,31 @@ class DaysOffRule(_Rule):
 class _PerPlaceRule(_Rule):
     minutes: Minutes
     places: list[PlaceMinutesIn] = Field(default_factory=list, max_length=50)
+    classes: domain.ClassFilter = Field(
+        default=domain.ClassFilter.ANY,
+        description="Which busy blocks the rule follows: all, in-person or online ones",
+    )
 
     def _places(self) -> tuple[domain.PlaceMinutes, ...]:
         return tuple(domain.PlaceMinutes(item.place_id, item.minutes) for item in self.places)
 
 
 class BufferRule(_PerPlaceRule):
-    """After a busy block: time to get home or rest before a lesson."""
+    """After a busy block: time to rest or get home before a lesson."""
 
     kind: Literal["buffer"]
 
     def to_domain(self) -> domain.RuleParams:
-        return domain.Buffer(self.minutes, self._places())
+        return domain.Buffer(self.minutes, self._places(), self.classes)
 
 
 class TravelRule(_PerPlaceRule):
-    """Offline lessons: time to get from a busy block to the lesson and back."""
+    """Time to get to a busy block and away from it; not between online class and lesson."""
 
     kind: Literal["travel"]
 
     def to_domain(self) -> domain.RuleParams:
-        return domain.Travel(self.minutes, self._places())
+        return domain.Travel(self.minutes, self._places(), self.classes)
 
 
 class OnlineOnlyRule(_Rule):

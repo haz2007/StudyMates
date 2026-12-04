@@ -114,6 +114,7 @@ async def _person(
             title=row.title,
             place_id=row.place_id,
             location=row.location,
+            online=row.online,
         )
         for row in rows
     )

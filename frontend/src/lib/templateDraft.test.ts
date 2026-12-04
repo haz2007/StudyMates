@@ -36,6 +36,7 @@ describe("template draft", () => {
           weeks: "odd",
           title: "Физика",
           place_id: null,
+          online: false,
         },
       ],
       breaks: [],
@@ -83,6 +84,7 @@ describe("template draft", () => {
           weeks: "every",
           title: "Матанализ",
           place_id: null,
+          online: true,
         },
       ],
       breaks: [],
@@ -94,5 +96,6 @@ describe("template draft", () => {
     expect(draft.parity_anchor).toBe("");
     expect(draft.entries[0]?.starts_at).toBe("09:00");
     expect(result.body?.entries?.[0]?.id).toBe("entry-1");
+    expect(result.body?.entries?.[0]?.online).toBe(true);
   });
 });

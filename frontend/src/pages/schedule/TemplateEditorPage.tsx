@@ -40,6 +40,7 @@ import {
   type TemplateDraft,
 } from "@/lib/templateDraft";
 
+const ONLINE = "online";
 const ROW_ERROR = "text-xs font-semibold text-red-700";
 
 /** /app/schedule/template/new and /app/schedule/template/:sourceId (?student=…). */
@@ -166,6 +167,7 @@ function TemplateForm({
     }
   }
 
+  // A class held online has no place: it is a choice in the same list.
   const placeOptions = [
     <option key="" value="">
       —
@@ -303,12 +305,17 @@ function TemplateForm({
                   <div className="flex items-end gap-2">
                     <Field label="Место">
                       <Select
-                        value={entry.place_id}
-                        onChange={(event) =>
-                          setEntry(entry.key, { place_id: event.target.value })
-                        }
+                        value={entry.online ? ONLINE : entry.place_id}
+                        onChange={(event) => {
+                          const online = event.target.value === ONLINE;
+                          setEntry(entry.key, {
+                            online,
+                            place_id: online ? "" : event.target.value,
+                          });
+                        }}
                       >
                         {placeOptions}
+                        <option value={ONLINE}>Онлайн</option>
                       </Select>
                     </Field>
                     <Button

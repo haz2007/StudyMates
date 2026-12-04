@@ -5,7 +5,14 @@ from datetime import UTC, datetime
 import pytest
 from icalendar import Calendar
 
-from app.domain.ics import IcsError, IcsExpansion, calendar_name, expand_ics, parse_calendar
+from app.domain.ics import (
+    IcsError,
+    IcsExpansion,
+    calendar_name,
+    expand_ics,
+    looks_online,
+    parse_calendar,
+)
 
 
 def utc(year: int, month: int, day: int, hour: int = 0, minute: int = 0) -> datetime:
@@ -54,6 +61,7 @@ class TestRecurrence:
         assert first.ends_at == utc(2026, 9, 7, 7, 30)
         assert first.title == "Алгебра"
         assert first.location == "ауд. 512"
+        assert not first.online
         assert first.key == "algebra@20260907T060000Z"
         assert result.skipped == 0
         assert not result.truncated
@@ -125,6 +133,33 @@ class TestRecurrence:
 
         # The class on the 14th is still running at 07:00; the one on the 21st starts at 06:00.
         assert [b.starts_at for b in result.intervals] == [utc(2026, 9, 14, 6)]
+
+
+class TestOnline:
+    @pytest.mark.parametrize(
+        "location",
+        [
+            "https://us06web.zoom.us/j/123",
+            "Онлайн",
+            "ОНЛАЙН (MS Teams)",
+            "online",
+            "Дистанционно",
+            "удалённо",
+            "Zoom",
+            "www.example.com/room",
+        ],
+    )
+    def test_a_link_or_a_word_means_online(self, location: str) -> None:
+        assert looks_online(location)
+
+    @pytest.mark.parametrize("location", [None, "", "ауд. 512", "Покровский бульвар, 11, R404"])
+    def test_a_room_is_in_person(self, location: str | None) -> None:
+        assert not looks_online(location)
+
+    def test_imported_event_is_marked(self) -> None:
+        event = WEEKLY_IN_MOSCOW.replace("ауд. 512", "Онлайн, ссылка в LMS")
+        result = expand(calendar(event))
+        assert all(interval.online for interval in result.intervals)
 
 
 class TestTimeZones:

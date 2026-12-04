@@ -18,6 +18,7 @@ const BUFFER: RuleIn = {
   weight: 1,
   minutes: 30,
   places: [],
+  classes: "any",
 };
 
 function calendar(overrides: Partial<CalendarOut> = {}): CalendarOut {
@@ -119,11 +120,12 @@ describe("rules and free time", () => {
     );
     await user.clear(rule.getByLabelText("Минут"));
     await user.type(rule.getByLabelText("Минут"), "45");
+    await user.selectOptions(rule.getByLabelText("Для каких пар"), "offline");
 
     // The preview asks again with the rule as it is now, before anything is saved.
     await waitFor(() =>
       expect(previews(calls).at(-1)?.rules).toEqual([
-        { ...BUFFER, minutes: 45 },
+        { ...BUFFER, minutes: 45, classes: "offline" },
       ]),
     );
     expect(calls.some((call) => call.method === "PUT")).toBe(false);
@@ -140,7 +142,7 @@ describe("rules and free time", () => {
     expect(await screen.findByText("Сохранено")).toBeInTheDocument();
     expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
       rules: [
-        { ...BUFFER, minutes: 45 },
+        { ...BUFFER, minutes: 45, classes: "offline" },
         { id: null, kind: "min_break", hard: true, weight: 1, minutes: 15 },
       ],
     });

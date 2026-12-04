@@ -15,6 +15,7 @@ this module decides what counts as busy time and turns every occurrence into a U
 """
 
 import hashlib
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -32,6 +33,11 @@ LOCATION_MAX_LENGTH = 300
 
 # Floating times can be up to ±14 hours away from UTC: query a wider window and cut later.
 _FLOATING_MARGIN = timedelta(days=1)
+# A location that is a link or says so: a video call rather than a room.
+_ONLINE_LOCATION = re.compile(
+    r"https?://|\bwww\.|онлайн|online|дистанц|удал[её]нн|zoom|teams|webinar|вебинар|видеоконф",
+    re.IGNORECASE,
+)
 
 
 class IcsError(ValueError):
@@ -180,13 +186,20 @@ def expand_ics(
         key = _occurrence_key(component, uid, starts_at, zone) if uid in recurring else uid
         if key in intervals:
             continue
+        location = _text(component.get("LOCATION"), LOCATION_MAX_LENGTH) or None
         intervals[key] = BusyInterval(
             key=key,
             starts_at=starts_at,
             ends_at=ends_at,
             title=_text(component.get("SUMMARY"), TITLE_MAX_LENGTH),
-            location=_text(component.get("LOCATION"), LOCATION_MAX_LENGTH) or None,
+            location=location,
+            online=looks_online(location),
         )
 
     ordered = sorted(intervals.values(), key=lambda item: (item.starts_at, item.key))
     return IcsExpansion(intervals=ordered, skipped=skipped, truncated=truncated)
+
+
+def looks_online(location: str | None) -> bool:
+    """Whether an event's location reads as online: a meeting link, «онлайн», Zoom."""
+    return location is not None and _ONLINE_LOCATION.search(location) is not None

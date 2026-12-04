@@ -8,8 +8,8 @@ touches (app/domain/slots.py).
 
 Rules belong to a calendar, like its sources and places: a tutor sets working hours and a
 daily limit, a student sets how long it takes to get home or to a lesson from each of
-their places. Wall-clock rules are read in the owner's time zone, so a student abroad keeps
-their evenings across a daylight saving change.
+their places, for in-person or online classes. Wall-clock rules are read in the owner's
+time zone, so a student abroad keeps their evenings across a daylight saving change.
 """
 
 from collections import Counter
@@ -55,6 +55,17 @@ class ZoneKind(StrEnum):
     ONLINE_ONLY = "online_only"
     DAILY_LIMIT = "daily_limit"
     MIN_BREAK = "min_break"
+
+
+class ClassFilter(StrEnum):
+    """Which busy blocks a rule applies to, by how the class is held."""
+
+    ANY = "any"
+    OFFLINE = "offline"
+    ONLINE = "online"
+
+    def matches(self, block: BusyInterval) -> bool:
+        return self is ClassFilter.ANY or (self is ClassFilter.ONLINE) == block.online
 
 
 class Side(StrEnum):
@@ -121,10 +132,14 @@ class DaysOff:
 
 @dataclass(frozen=True)
 class PerPlace:
-    """Minutes that depend on where a busy block is: the default, or a place's own."""
+    """Minutes that depend on where a busy block is: the default, or a place's own.
+
+    `classes` narrows the rule to online or in-person busy blocks.
+    """
 
     minutes: int
     places: tuple[PlaceMinutes, ...] = ()
+    classes: ClassFilter = ClassFilter.ANY
 
     def minutes_at(self, place_id: UUID | None) -> int:
         for item in self.places:
@@ -142,7 +157,10 @@ class Buffer(PerPlace):
 
 @dataclass(frozen=True)
 class Travel(PerPlace):
-    """Offline lessons only: time to get from a busy block to the lesson and back."""
+    """Time to get to a busy block and away from it, before and after.
+
+    Nobody travels between an online class and an online lesson: then it does not apply.
+    """
 
     kind: ClassVar[RuleKind] = RuleKind.TRAVEL
 
@@ -296,15 +314,16 @@ def _rule_intervals(
         case Buffer():
             for block in person.busy:
                 minutes = params.minutes_at(block.place_id)
-                if minutes > 0:
-                    yield Interval(block.ends_at, block.ends_at + timedelta(minutes=minutes)), None
+                if minutes > 0 and params.classes.matches(block):
+                    after = Interval(block.ends_at, block.ends_at + timedelta(minutes=minutes))
+                    yield after, block.title or None
         case Travel():
-            if lesson_format is LessonFormat.OFFLINE:
-                for block in person.busy:
-                    travel = timedelta(minutes=params.minutes_at(block.place_id))
-                    if travel:
-                        yield Interval(block.starts_at - travel, block.starts_at), None
-                        yield Interval(block.ends_at, block.ends_at + travel), None
+            for block in person.busy:
+                travel = timedelta(minutes=params.minutes_at(block.place_id))
+                both_online = block.online and lesson_format is LessonFormat.ONLINE
+                if travel and params.classes.matches(block) and not both_online:
+                    yield Interval(block.starts_at - travel, block.starts_at), block.title or None
+                    yield Interval(block.ends_at, block.ends_at + travel), block.title or None
         case DailyLimit(max_lessons=max_lessons):
             per_day = Counter(
                 lesson.start.astimezone(days.zone).date() for lesson in person.lessons

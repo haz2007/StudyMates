@@ -53,6 +53,10 @@ async def availability(client: AsyncClient, **body: Any) -> dict[str, Any]:
     return result
 
 
+def closed_by(result: dict[str, Any], kind: str) -> list[dict[str, Any]]:
+    return [zone for zone in result["zones"] if zone["reason"]["kind"] == kind]
+
+
 def starts(result: dict[str, Any]) -> list[str]:
     return [slot["start"] for slot in result["slots"]]
 
@@ -203,10 +207,41 @@ class TestAvailability:
         assert explanation["available"] is False
         assert [(r["kind"], r["title"], r["rule_index"]) for r in explanation["reasons"]] == [
             ("busy", "Матанализ", None),
-            ("buffer", None, 1),
+            ("buffer", "Матанализ", 1),
         ]
         assert explanation["start"] == at(7)
         assert explanation["end"] == at(8)
+
+    async def test_travel_follows_how_the_class_is_held(self, client: AsyncClient) -> None:
+        await register(client, "tutor")
+        body = classes()
+        body["entries"].append(
+            {
+                "weekday": 0,
+                "starts_at": "13:00",
+                "ends_at": "14:00",
+                "title": "Вебинар",
+                "online": True,
+            }
+        )
+        await client.post("/api/schedule/sources/template", json=body)
+        travel = {"kind": "travel", "minutes": 60}
+        [saved] = await put_rules(client, [travel])
+        assert saved["classes"] == "any"
+
+        # An online lesson: travel after the in-person class only (09:00-10:30 Moscow).
+        online = await availability(client)
+        assert {(r["start"], r["end"]) for r in closed_by(online, "travel")} == {
+            (at(5), at(6)),
+            (at(7, 30), at(8, 30)),
+        }
+        # An in-person lesson: around the webinar too.
+        offline = await availability(client, format="offline")
+        assert len(closed_by(offline, "travel")) == 4
+        # Only after in-person classes, even for an in-person lesson.
+        rules = [{**travel, "classes": "offline"}]
+        narrowed = await availability(client, format="offline", rules=rules)
+        assert len(closed_by(narrowed, "travel")) == 2
 
     async def test_range_is_validated(self, client: AsyncClient) -> None:
         await register(client, "tutor")

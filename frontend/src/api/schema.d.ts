@@ -775,7 +775,7 @@ export interface components {
         };
         /**
          * BufferRule
-         * @description After a busy block: time to get home or rest before a lesson.
+         * @description After a busy block: time to rest or get home before a lesson.
          */
         BufferRule: {
             /**
@@ -799,6 +799,11 @@ export interface components {
             minutes: number;
             /** Places */
             places?: components["schemas"]["PlaceMinutesIn"][];
+            /**
+             * @description Which busy blocks the rule follows: all, in-person or online ones
+             * @default any
+             */
+            classes: components["schemas"]["ClassFilter"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -833,6 +838,8 @@ export interface components {
             location: string | null;
             /** Place Id */
             place_id: string | null;
+            /** Online */
+            online: boolean;
         };
         /**
          * CalendarOut
@@ -880,6 +887,12 @@ export interface components {
             /** @description Empty until the student consents */
             student: components["schemas"]["StudentDetail"] | null;
         };
+        /**
+         * ClassFilter
+         * @description Which busy blocks a rule applies to, by how the class is held.
+         * @enum {string}
+         */
+        ClassFilter: "any" | "offline" | "online";
         /** CreateChildRequest */
         CreateChildRequest: {
             /** Full Name */
@@ -1571,6 +1584,11 @@ export interface components {
             title: string;
             /** Place Id */
             place_id?: string | null;
+            /**
+             * Online
+             * @default false
+             */
+            online: boolean;
         };
         /** TemplateEntryOut */
         TemplateEntryOut: {
@@ -1596,6 +1614,8 @@ export interface components {
             title: string;
             /** Place Id */
             place_id: string | null;
+            /** Online */
+            online: boolean;
         };
         /** TemplateIn */
         TemplateIn: {
@@ -1643,7 +1663,7 @@ export interface components {
         };
         /**
          * TravelRule
-         * @description Offline lessons: time to get from a busy block to the lesson and back.
+         * @description Time to get to a busy block and away from it; not between online class and lesson.
          */
         TravelRule: {
             /**
@@ -1667,6 +1687,11 @@ export interface components {
             minutes: number;
             /** Places */
             places?: components["schemas"]["PlaceMinutesIn"][];
+            /**
+             * @description Which busy blocks the rule follows: all, in-person or online ones
+             * @default any
+             */
+            classes: components["schemas"]["ClassFilter"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}

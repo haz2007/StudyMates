@@ -2426,6 +2426,11 @@
             "maxItems": 50,
             "title": "Places"
           },
+          "classes": {
+            "$ref": "#/components/schemas/ClassFilter",
+            "description": "Which busy blocks the rule follows: all, in-person or online ones",
+            "default": "any"
+          },
           "kind": {
             "type": "string",
             "const": "buffer",
@@ -2438,7 +2443,7 @@
           "kind"
         ],
         "title": "BufferRule",
-        "description": "After a busy block: time to get home or rest before a lesson."
+        "description": "After a busy block: time to rest or get home before a lesson."
       },
       "BusyBlockOut": {
         "properties": {
@@ -2488,6 +2493,10 @@
               }
             ],
             "title": "Place Id"
+          },
+          "online": {
+            "type": "boolean",
+            "title": "Online"
           }
         },
         "type": "object",
@@ -2498,7 +2507,8 @@
           "ends_at",
           "title",
           "location",
-          "place_id"
+          "place_id",
+          "online"
         ],
         "title": "BusyBlockOut"
       },
@@ -2659,6 +2669,16 @@
           "student"
         ],
         "title": "ChildItem"
+      },
+      "ClassFilter": {
+        "type": "string",
+        "enum": [
+          "any",
+          "offline",
+          "online"
+        ],
+        "title": "ClassFilter",
+        "description": "Which busy blocks a rule applies to, by how the class is held."
       },
       "CreateChildRequest": {
         "properties": {
@@ -4389,6 +4409,11 @@
               }
             ],
             "title": "Place Id"
+          },
+          "online": {
+            "type": "boolean",
+            "title": "Online",
+            "default": false
           }
         },
         "type": "object",
@@ -4439,6 +4464,10 @@
               }
             ],
             "title": "Place Id"
+          },
+          "online": {
+            "type": "boolean",
+            "title": "Online"
           }
         },
         "type": "object",
@@ -4449,7 +4478,8 @@
           "ends_at",
           "weeks",
           "title",
-          "place_id"
+          "place_id",
+          "online"
         ],
         "title": "TemplateEntryOut"
       },
@@ -4622,6 +4652,11 @@
             "maxItems": 50,
             "title": "Places"
           },
+          "classes": {
+            "$ref": "#/components/schemas/ClassFilter",
+            "description": "Which busy blocks the rule follows: all, in-person or online ones",
+            "default": "any"
+          },
           "kind": {
             "type": "string",
             "const": "travel",
@@ -4634,7 +4669,7 @@
           "kind"
         ],
         "title": "TravelRule",
-        "description": "Offline lessons: time to get from a busy block to the lesson and back."
+        "description": "Time to get to a busy block and away from it; not between online class and lesson."
       },
       "TutorProfileOut": {
         "properties": {

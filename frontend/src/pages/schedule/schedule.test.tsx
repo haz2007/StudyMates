@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CalendarOut, SourceOut, StudentDetail } from "@/api/types";
@@ -40,6 +40,7 @@ function source(overrides: Partial<SourceOut> = {}): SourceOut {
         weeks: "every",
         title: "Матанализ",
         place_id: null,
+        online: false,
       },
     ],
     breaks: [],
@@ -69,6 +70,17 @@ const BUSY = [
     title: "Матанализ",
     location: "ауд. 512",
     place_id: null,
+    online: false,
+  },
+  {
+    id: "block-2",
+    source_id: "source-1",
+    starts_at: todayAt(14),
+    ends_at: todayAt(15),
+    title: "Английский",
+    location: "https://zoom.example/j/1",
+    place_id: null,
+    online: true,
   },
 ];
 
@@ -102,6 +114,9 @@ describe("schedule", () => {
       await screen.findByRole("heading", { name: "Моё расписание" }),
     ).toBeInTheDocument();
     expect(await screen.findByText("Матанализ")).toBeInTheDocument();
+    // Where a class is: an online one shows as such, not as its meeting link.
+    expect(screen.getByTitle("Матанализ — ауд. 512")).toBeInTheDocument();
+    expect(screen.getByTitle("Английский — Онлайн")).toBeInTheDocument();
     expect(screen.getByText(/добавлено 12/)).toBeInTheDocument();
     expect(screen.getByText("calendar.example")).toBeInTheDocument();
     expect(
@@ -208,10 +223,32 @@ describe("schedule", () => {
           weeks: "odd",
           title: "Физика",
           place_id: "place-1",
+          online: false,
         },
       ],
       breaks: [],
     });
+  });
+
+  it("a class held online has no place", async () => {
+    const { calls } = mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/schedule": { body: calendar() },
+      "PUT /api/schedule/sources/source-1/template": { body: source() },
+    });
+    const { user } = renderApp("/app/schedule/template/source-1");
+
+    const row = within(await screen.findByRole("listitem", { name: "Пара 1" }));
+    await user.selectOptions(row.getByLabelText("Место"), "Онлайн");
+    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+
+    await waitFor(() =>
+      expect(calls.some((call) => call.method === "PUT")).toBe(true),
+    );
+    const body = calls.find((call) => call.method === "PUT")?.body as {
+      entries: { place_id: string | null; online: boolean }[];
+    };
+    expect(body.entries[0]).toMatchObject({ place_id: null, online: true });
   });
 
   it("does not send a template with a class that ends before it starts", async () => {

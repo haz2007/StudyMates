@@ -1,4 +1,5 @@
 import type {
+  ClassFilter,
   PlaceOut,
   ReasonOut,
   RuleIn,
@@ -25,7 +26,7 @@ export const RULE_LABELS: Record<RuleKind, string> = {
   working_hours: "Рабочие часы",
   days_off: "Выходные",
   buffer: "Буфер после занятости",
-  travel: "Дорога на очные занятия",
+  travel: "Дорога до пар и обратно",
   online_only: "Дни только онлайн",
   daily_limit: "Лимит занятий в день",
   min_break: "Перерыв между занятиями",
@@ -36,13 +37,22 @@ export const RULE_HINTS: Record<RuleKind, string> = {
     "Занятия только в эти часы. День без окон считается нерабочим.",
   days_off: "Дни недели и даты без занятий: отпуск, праздники.",
   buffer:
-    "Сколько нужно после пары или другого дела, чтобы освободиться: доехать домой, передохнуть. Для каждого места — своё время.",
+    "Сколько нужно после пары или другого дела, чтобы освободиться и передохнуть. Для каждого места — своё время.",
   travel:
-    "Для очных занятий: сколько добираться от места пары до занятия и обратно.",
+    "Сколько добираться до пары и обратно: время закрыто до и после неё. Между онлайн-парой и онлайн-занятием ехать никуда не нужно — там дорога не считается.",
   online_only: "В эти дни очные занятия не назначаются.",
   daily_limit: "Сколько занятий в день максимум. Учитывает назначенные уроки.",
   min_break: "Минимальный перерыв между двумя занятиями.",
 };
+
+export const CLASS_FILTERS: { value: ClassFilter; label: string }[] = [
+  { value: "any", label: "Для всех пар" },
+  { value: "offline", label: "Только для очных" },
+  { value: "online", label: "Только для онлайн" },
+];
+
+export const CLASS_FILTER_HINT =
+  "Онлайн — пары с отметкой «Онлайн» в шаблоне и события календаря со ссылкой или словом «онлайн» в месте.";
 
 let counter = 0;
 const nextKey = () => `rule-${++counter}`;
@@ -62,9 +72,9 @@ export function newRule(kind: RuleKind): RuleDraft {
     case "days_off":
       return { ...common, kind, weekdays: [6], dates: [] };
     case "buffer":
-      return { ...common, kind, minutes: 30, places: [] };
+      return { ...common, kind, minutes: 30, places: [], classes: "any" };
     case "travel":
-      return { ...common, kind, minutes: 40, places: [] };
+      return { ...common, kind, minutes: 40, places: [], classes: "any" };
     case "online_only":
       return { ...common, kind, weekdays: [] };
     case "daily_limit":
@@ -183,6 +193,12 @@ export function reasonText(
     text = `занято: «${reason.title}»`;
   if (reason.kind === "days_off" && reason.title) {
     text = `выходной: ${reason.title}`;
+  }
+  if (reason.kind === "buffer" && reason.title) {
+    text = `буфер после «${reason.title}»`;
+  }
+  if (reason.kind === "travel" && reason.title) {
+    text = `дорога: «${reason.title}»`;
   }
   if (reason.rule_index !== null && reason.side === "own") {
     text += ` (правило ${reason.rule_index + 1})`;

@@ -52,6 +52,8 @@ class TemplateEntryIn(BaseModel):
     weeks: WeekParity = WeekParity.EVERY
     title: Title
     place_id: UUID | None = None
+    online: bool = False
+    """Held online: travel and buffers for in-person classes skip it."""
 
     @model_validator(mode="after")
     def check_times(self) -> Self:
@@ -128,6 +130,7 @@ class TemplateEntryOut(BaseModel):
     weeks: WeekParity
     title: str
     place_id: UUID | None
+    online: bool
 
 
 class BreakOut(BaseModel):
@@ -188,6 +191,7 @@ class SourceOut(BaseModel):
                     weeks=entry.weeks,
                     title=entry.title,
                     place_id=entry.place_id,
+                    online=entry.online,
                 )
                 for entry in source.entries
             ],
@@ -224,6 +228,7 @@ class BusyBlockOut(BaseModel):
     title: str
     location: str | None
     place_id: UUID | None
+    online: bool
 
     @classmethod
     def of(cls, block: BusyBlock) -> Self:
@@ -235,6 +240,7 @@ class BusyBlockOut(BaseModel):
             title=block.title,
             location=block.location,
             place_id=block.place_id,
+            online=block.online,
         )
 
 

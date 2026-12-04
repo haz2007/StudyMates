@@ -97,6 +97,12 @@ describe("reasonText", () => {
     expect(
       reasonText(reason({ kind: "days_off", title: "Отпуск" }), null),
     ).toBe("Выходной: Отпуск");
+    expect(
+      reasonText(
+        reason({ kind: "travel", title: "Матанализ", rule_index: 0 }),
+        null,
+      ),
+    ).toBe("Дорога: «Матанализ» (правило 1)");
   });
 
   it("says whose it is when a student is in the picture", () => {

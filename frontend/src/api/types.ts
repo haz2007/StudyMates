@@ -51,3 +51,4 @@ export type ReasonOut = Schemas["ReasonOut"];
 export type SlotOut = Schemas["SlotOut"];
 export type VerdictOut = Schemas["VerdictOut"];
 export type ZoneKind = Schemas["ZoneKind"];
+export type ClassFilter = Schemas["ClassFilter"];
