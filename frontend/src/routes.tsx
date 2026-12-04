@@ -68,6 +68,14 @@ export const routes: RouteObject[] = [
           { path: "students/:studentId/schedule", element: <SchedulePage /> },
           { path: "schedule", element: <SchedulePage /> },
           {
+            // The rules editor and its calendar load only when opened.
+            path: "schedule/rules",
+            lazy: () =>
+              import("@/pages/schedule/RulesPage").then((module) => ({
+                Component: module.RulesPage,
+              })),
+          },
+          {
             path: "schedule/template/:sourceId",
             element: <TemplateEditorPage />,
           },

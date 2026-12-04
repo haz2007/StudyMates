@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, SlidersHorizontal } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Link, useParams } from "react-router";
 
@@ -7,6 +7,7 @@ import { useCalendar } from "@/api/schedule";
 import { useStudent } from "@/api/students";
 import { PageHeader } from "@/components/AppLayout";
 import { EmptyState, Loading, QueryError } from "@/components/states";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { allows } from "@/lib/permissions";
 
@@ -73,6 +74,18 @@ export function SchedulePage() {
         title={title}
         description="Пары и другие дела, когда заниматься нельзя. По ним подбирается время занятий."
       />
+      <Button asChild variant="outline" className="self-start">
+        <Link
+          to={
+            studentId
+              ? `/app/schedule/rules?student=${studentId}`
+              : "/app/schedule/rules"
+          }
+        >
+          <SlidersHorizontal aria-hidden="true" />
+          Правила и свободное время
+        </Link>
+      </Button>
       <Card>
         <CardContent>
           <Suspense fallback={<Loading label="Загружаем календарь…" />}>

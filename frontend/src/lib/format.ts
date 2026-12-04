@@ -58,3 +58,20 @@ export function todayIso(): string {
   const day = String(now.getDate()).padStart(2, "0");
   return `${now.getFullYear()}-${month}-${day}`;
 }
+
+const slotDay = new Intl.DateTimeFormat("ru-RU", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+
+const clock = new Intl.DateTimeFormat("ru-RU", {
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** Two ISO timestamps → "пн, 7 дек., 11:00–12:00" in the browser's time zone. */
+export function formatSlot(start: string, end: string): string {
+  const from = new Date(start);
+  return `${slotDay.format(from)}, ${clock.format(from)}–${clock.format(new Date(end))}`;
+}

@@ -1,4 +1,4 @@
-import { Pencil } from "lucide-react";
+import { CalendarSearch, Pencil } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
@@ -76,15 +76,18 @@ function TutoringRow({
           {LESSON_FORMAT_LABELS[item.format]}
         </span>
         {editing ? null : (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto"
-            onClick={() => setEditing(true)}
-          >
-            <Pencil aria-hidden="true" />
-            Условия
-          </Button>
+          <div className="ml-auto flex gap-1">
+            <Button asChild variant="ghost" size="sm">
+              <Link to={`/app/schedule/rules?tutoring=${item.id}`}>
+                <CalendarSearch aria-hidden="true" />
+                Свободное время
+              </Link>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+              <Pencil aria-hidden="true" />
+              Условия
+            </Button>
+          </div>
         )}
       </div>
       {editing ? (

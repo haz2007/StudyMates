@@ -9,7 +9,9 @@ import {
 import { api } from "./client";
 import { unwrap } from "./errors";
 import type {
+  AvailabilityRequest,
   IcsSourceCreate,
+  RuleIn,
   SourceUpdate,
   TemplateIn,
   TemplateSourceCreate,
@@ -149,4 +151,37 @@ export function useDeletePlace() {
       }),
     ),
   );
+}
+
+export function useReplaceRules(studentId: CalendarOwner) {
+  return useScheduleMutation((rules: RuleIn[]) =>
+    unwrap(
+      api.PUT("/api/schedule/rules", {
+        params: { query: query(studentId) },
+        body: { rules },
+      }),
+    ),
+  );
+}
+
+/**
+ * Free time and slots of a calendar. It only reads, so it is a query: the same request
+ * is served from the cache, and the old picture stays while a new one loads.
+ */
+export function useAvailability(
+  studentId: CalendarOwner,
+  request: AvailabilityRequest | null,
+) {
+  return useQuery({
+    queryKey: [...calendarKey(studentId), "availability", request] as const,
+    queryFn: () =>
+      unwrap(
+        api.POST("/api/schedule/availability", {
+          params: { query: query(studentId) },
+          body: request!,
+        }),
+      ),
+    enabled: request !== null,
+    placeholderData: keepPreviousData,
+  });
 }

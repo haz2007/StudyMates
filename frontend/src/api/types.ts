@@ -41,3 +41,13 @@ export type IcsSourceCreate = Schemas["IcsSourceCreate"];
 export type SourceUpdate = Schemas["SourceUpdate"];
 export type WeekParity = Schemas["WeekParity"];
 export type SyncChanges = Schemas["SyncChanges"];
+
+export type RuleIn = CalendarOut["rules"][number];
+export type RuleKind = RuleIn["kind"];
+export type AvailabilityRequest = Schemas["AvailabilityRequest"];
+export type AvailabilityOut = Schemas["AvailabilityOut"];
+export type ZoneOut = Schemas["ZoneOut"];
+export type ReasonOut = Schemas["ReasonOut"];
+export type SlotOut = Schemas["SlotOut"];
+export type VerdictOut = Schemas["VerdictOut"];
+export type ZoneKind = Schemas["ZoneKind"];
