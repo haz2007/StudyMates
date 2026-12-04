@@ -55,6 +55,7 @@ function calendar(overrides: Partial<CalendarOut> = {}): CalendarOut {
     allowed_actions: ["calendar.view", "calendar.manage"],
     sources: [source()],
     places: [{ id: "place-1", name: "Главный корпус", address: null }],
+    rules: [],
     ...overrides,
   };
 }

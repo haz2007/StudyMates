@@ -11,6 +11,8 @@ from app.api.deps import CurrentUser, SessionDep
 from app.api.errors import ERROR_RESPONSES
 from app.core.errors import AppError
 from app.models import ScheduleSource, User
+from app.schemas.availability import AvailabilityOut, AvailabilityRequest
+from app.schemas.rules import RuleIn, RulesIn, rule_of
 from app.schemas.schedule import (
     BusyBlockOut,
     CalendarOut,
@@ -24,7 +26,7 @@ from app.schemas.schedule import (
     TemplateSourceCreate,
     check_busy_range,
 )
-from app.services import schedule
+from app.services import availability, schedule
 from app.services.schedule import Calendar
 
 router = APIRouter(prefix="/schedule", tags=["schedule"], responses=ERROR_RESPONSES)
@@ -41,7 +43,7 @@ async def get_calendar(
     user: CurrentUser, session: SessionDep, student_id: StudentQuery = None
 ) -> CalendarOut:
     """Sources, places and what the current user may do with this calendar."""
-    calendar, sources, places = await schedule.get_calendar(session, user, student_id)
+    calendar, sources, places, rules = await schedule.get_calendar(session, user, student_id)
     return CalendarOut(
         user_id=calendar.user_id,
         student_id=calendar.student_id,
@@ -49,6 +51,7 @@ async def get_calendar(
         allowed_actions=calendar.allowed_actions(user.id),
         sources=[_source_out(source, calendar, user) for source in sources],
         places=[PlaceOut.of(place) for place in places],
+        rules=[rule_of(rule) for rule in rules],
     )
 
 
@@ -144,3 +147,26 @@ async def sync_source(source_id: UUID, user: CurrentUser, session: SessionDep) -
     """Re-read the source now; `last_sync_changes` tells what changed."""
     source, calendar = await schedule.sync_now(session, user, source_id)
     return _source_out(source, calendar, user)
+
+
+@router.put("/rules")
+async def replace_rules(
+    body: RulesIn, user: CurrentUser, session: SessionDep, student_id: StudentQuery = None
+) -> list[RuleIn]:
+    """Replace the calendar's scheduling rules. Send a rule's id to keep it."""
+    rows = await availability.replace_rules(session, user, student_id, body)
+    return [rule_of(row) for row in rows]
+
+
+@router.post("/availability")
+async def get_availability(
+    body: AvailabilityRequest,
+    user: CurrentUser,
+    session: SessionDep,
+    student_id: StudentQuery = None,
+) -> AvailabilityOut:
+    """Free time and slots of the calendar, with the reason for every closed stretch.
+
+    Send `rules` to preview unsaved rules; send `tutoring_id` (your own calendar only)
+    to see the time that suits both you and the student."""
+    return await availability.calendar_availability(session, user, student_id, body)

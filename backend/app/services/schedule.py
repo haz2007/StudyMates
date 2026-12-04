@@ -24,6 +24,7 @@ from app.models import (
     Place,
     ScheduleBreak,
     ScheduleSource,
+    SchedulingRule,
     SourceKind,
     StudentProfile,
     TemplateEntry,
@@ -81,7 +82,9 @@ class Calendar:
     timezone: str
     facts: CalendarFacts
 
-    def where(self, model: type[Place] | type[ScheduleSource]) -> ColumnElement[bool]:
+    def where(
+        self, model: type[Place] | type[ScheduleSource] | type[SchedulingRule]
+    ) -> ColumnElement[bool]:
         if self.user_id is not None:
             return model.user_id == self.user_id
         return model.student_id == self.student_id
@@ -93,14 +96,27 @@ class Calendar:
         return can(actor_id, Action.CALENDAR_MANAGE, self.facts)
 
 
-def _own(actor: User) -> Calendar:
+def own_calendar(actor: User) -> Calendar:
     return Calendar(actor.id, None, actor.timezone, CalendarFacts(owner_user_id=actor.id))
 
 
-async def _of_student(session: AsyncSession, actor: User, student: StudentProfile) -> Calendar:
+def child_timezone(student: StudentProfile, fallback: str) -> str:
+    """A child without an account lives where the parent in charge does.
+    Expects `guardian_links` with `guardian` to be loaded."""
+    facts = students.facts_for(student)
+    for link in student.guardian_links:
+        if link.guardian_id in facts.manager_ids:
+            return link.guardian.timezone
+    return fallback
+
+
+async def calendar_of_student(
+    session: AsyncSession, actor: User, student: StudentProfile
+) -> Calendar:
     facts = students.facts_for(student)
     if student.user_id is None:
-        return Calendar(None, student.id, actor.timezone, CalendarFacts(None, facts))
+        timezone = child_timezone(student, actor.timezone)
+        return Calendar(None, student.id, timezone, CalendarFacts(None, facts))
     owner = await session.get(User, student.user_id)
     assert owner is not None
     return Calendar(owner.id, None, owner.timezone, CalendarFacts(owner.id, facts))
@@ -116,11 +132,11 @@ async def calendar_for(
     session: AsyncSession, actor: User, student_id: UUID | None, action: Action
 ) -> Calendar:
     if student_id is None:
-        return _own(actor)
+        return own_calendar(actor)
     student = await students.load_student(session, student_id)
     if student is None:
         raise students.student_not_found()
-    calendar = await _of_student(session, actor, student)
+    calendar = await calendar_of_student(session, actor, student)
     return _require(actor, calendar, action, students.student_not_found())
 
 
@@ -132,7 +148,7 @@ async def _calendar_of(
     not_found: NotFoundError,
 ) -> Calendar:
     if row.user_id == actor.id:
-        return _own(actor)
+        return own_calendar(actor)
     if row.student_id is not None:
         student = await students.load_student(session, row.student_id)
     else:
@@ -143,10 +159,10 @@ async def _calendar_of(
     if student is None:
         # Someone else's own calendar (a tutor's): not visible at all.
         raise not_found
-    return _require(actor, await _of_student(session, actor, student), action, not_found)
+    return _require(actor, await calendar_of_student(session, actor, student), action, not_found)
 
 
-def _owner_fields(calendar: Calendar) -> dict[str, Any]:
+def owner_fields(calendar: Calendar) -> dict[str, Any]:
     return {"user_id": calendar.user_id, "student_id": calendar.student_id}
 
 
@@ -173,9 +189,18 @@ def _audit(
 # Calendar overview and busy blocks.
 
 
+async def calendar_rules(session: AsyncSession, calendar: Calendar) -> Sequence[SchedulingRule]:
+    rows = await session.scalars(
+        select(SchedulingRule)
+        .where(calendar.where(SchedulingRule))
+        .order_by(SchedulingRule.position, SchedulingRule.created_at)
+    )
+    return rows.all()
+
+
 async def get_calendar(
     session: AsyncSession, actor: User, student_id: UUID | None
-) -> tuple[Calendar, Sequence[ScheduleSource], Sequence[Place]]:
+) -> tuple[Calendar, Sequence[ScheduleSource], Sequence[Place], Sequence[SchedulingRule]]:
     calendar = await calendar_for(session, actor, student_id, Action.CALENDAR_VIEW)
     sources = await session.scalars(
         select(ScheduleSource)
@@ -186,7 +211,7 @@ async def get_calendar(
     places = await session.scalars(
         select(Place).where(calendar.where(Place)).order_by(Place.created_at)
     )
-    return calendar, sources.all(), places.all()
+    return calendar, sources.all(), places.all(), await calendar_rules(session, calendar)
 
 
 async def list_busy(
@@ -209,7 +234,7 @@ async def list_busy(
 # Places.
 
 
-async def _place_in(session: AsyncSession, calendar: Calendar, place_id: UUID | None) -> None:
+async def require_place(session: AsyncSession, calendar: Calendar, place_id: UUID | None) -> None:
     """A source or an entry may only point to a place of the same calendar."""
     if place_id is None:
         return
@@ -230,7 +255,7 @@ async def create_place(
     )
     if (count or 0) >= MAX_PLACES:
         raise ConflictError("too_many_places", f"At most {MAX_PLACES} places")
-    place = Place(name=data.name, address=data.address or None, **_owner_fields(calendar))
+    place = Place(name=data.name, address=data.address or None, **owner_fields(calendar))
     session.add(place)
     await session.flush()
     _audit(session, actor, calendar, "place.created", "place", place.id, {"name": data.name})
@@ -298,7 +323,7 @@ async def _set_template(
 ) -> None:
     """Replace the term, breaks and entries; entries sent with their id are kept."""
     for entry_data in data.entries:
-        await _place_in(session, calendar, entry_data.place_id)
+        await require_place(session, calendar, entry_data.place_id)
     source.term_start = data.term_start
     source.term_end = data.term_end
     source.parity_anchor = data.parity_anchor or data.term_start
@@ -335,7 +360,7 @@ async def create_template_source(
 ) -> tuple[ScheduleSource, Calendar]:
     calendar = await calendar_for(session, actor, student_id, Action.CALENDAR_MANAGE)
     await _check_source_limit(session, calendar)
-    await _place_in(session, calendar, data.default_place_id)
+    await require_place(session, calendar, data.default_place_id)
     source = ScheduleSource(
         kind=SourceKind.TEMPLATE,
         name=data.name,
@@ -343,7 +368,7 @@ async def create_template_source(
         default_place_id=data.default_place_id,
         entries=[],
         breaks=[],
-        **_owner_fields(calendar),
+        **owner_fields(calendar),
     )
     await _set_template(session, calendar, source, data)
     session.add(source)
@@ -368,7 +393,7 @@ async def create_ics_source(
     """The feed is downloaded and checked first: a bad link is rejected, nothing is saved."""
     calendar = await calendar_for(session, actor, student_id, Action.CALENDAR_MANAGE)
     await _check_source_limit(session, calendar)
-    await _place_in(session, calendar, data.default_place_id)
+    await require_place(session, calendar, data.default_place_id)
     source = ScheduleSource(
         kind=SourceKind.ICS_URL if data.url is not None else SourceKind.ICS_FILE,
         name=data.name or "",
@@ -376,7 +401,7 @@ async def create_ics_source(
         default_place_id=data.default_place_id,
         entries=[],
         breaks=[],
-        **_owner_fields(calendar),
+        **owner_fields(calendar),
     )
     try:
         if data.url is not None:
@@ -464,7 +489,7 @@ async def update_source(
     if data.timezone is not None:
         source.timezone = data.timezone
     if "default_place_id" in fields:
-        await _place_in(session, calendar, data.default_place_id)
+        await require_place(session, calendar, data.default_place_id)
         source.default_place_id = data.default_place_id
     await session.flush()
     if fields & {"timezone", "default_place_id"}:

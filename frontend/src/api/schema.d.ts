@@ -213,6 +213,28 @@ export interface paths {
         patch: operations["update_student_terms_api_tutor_students__tutoring_id__patch"];
         trace?: never;
     };
+    "/api/tutor/students/{tutoring_id}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Slots
+         * @description Free slots for a lesson with this student, by your rules and the student's.
+         *
+         *     Duration and format default to the ones agreed for the tutoring.
+         */
+        get: operations["get_slots_api_tutor_students__tutoring_id__slots_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/students/{student_id}": {
         parameters: {
             query?: never;
@@ -557,6 +579,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedule/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Rules
+         * @description Replace the calendar's scheduling rules. Send a rule's id to keep it.
+         */
+        put: operations["replace_rules_api_schedule_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get Availability
+         * @description Free time and slots of the calendar, with the reason for every closed stretch.
+         *
+         *     Send `rules` to preview unsaved rules; send `tutoring_id` (your own calendar only)
+         *     to see the time that suits both you and the student.
+         */
+        post: operations["get_availability_api_schedule_availability_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -588,7 +653,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "student.view" | "student.edit" | "student.schedule" | "student.homework" | "student.finance" | "student.feedback" | "student.invite_guardian" | "student.manage_guardians" | "tutoring.view" | "tutoring.edit" | "guardian_link.consent" | "guardian_link.edit" | "guardian_link.revoke" | "calendar.view" | "calendar.manage";
+        Action: "student.view" | "student.edit" | "student.schedule" | "student.homework" | "student.finance" | "student.feedback" | "student.invite_guardian" | "student.manage_guardians" | "tutoring.view" | "tutoring.edit" | "tutoring.slots" | "guardian_link.consent" | "guardian_link.edit" | "guardian_link.revoke" | "calendar.view" | "calendar.manage";
         /** AddRoleRequest */
         AddRoleRequest: {
             role: components["schemas"]["Role"];
@@ -597,6 +662,78 @@ export interface components {
              * @description Students only
              */
             birth_date?: string | null;
+        };
+        /** AvailabilityOut */
+        AvailabilityOut: {
+            /**
+             * Timezone
+             * @description Slot starts are on this zone's wall-clock grid
+             */
+            timezone: string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            format: components["schemas"]["LessonFormat"];
+            /**
+             * Free
+             * @description Open time long enough for the lesson
+             */
+            free: components["schemas"]["IntervalOut"][];
+            /** Slots */
+            slots: components["schemas"]["SlotOut"][];
+            /**
+             * Zones
+             * @description Closed or spoiled time, each with its reason
+             */
+            zones: components["schemas"]["ZoneOut"][];
+            /** Truncated */
+            truncated: boolean;
+            explanation: components["schemas"]["VerdictOut"] | null;
+        };
+        /**
+         * AvailabilityRequest
+         * @description Free time of one calendar; the rules editor sends its unsaved rules to preview them.
+         */
+        AvailabilityRequest: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             * @description Exclusive, at most 31 days after start
+             */
+            end: string;
+            /**
+             * Step Minutes
+             * @description Grid of slot starts
+             * @default 30
+             * @enum {integer}
+             */
+            step_minutes: 15 | 30 | 60;
+            /**
+             * Explain At
+             * @description Also explain a lesson starting at this moment
+             */
+            explain_at?: string | null;
+            /**
+             * Duration Minutes
+             * @default 60
+             */
+            duration_minutes: number;
+            /** @default online */
+            format: components["schemas"]["LessonFormat"];
+            /**
+             * Rules
+             * @description Unsaved rules to use instead of the saved ones
+             */
+            rules?: (components["schemas"]["WorkingHoursRule"] | components["schemas"]["DaysOffRule"] | components["schemas"]["BufferRule"] | components["schemas"]["TravelRule"] | components["schemas"]["OnlineOnlyRule"] | components["schemas"]["DailyLimitRule"] | components["schemas"]["MinBreakRule"])[] | null;
+            /**
+             * Tutoring Id
+             * @description Your own calendar only: also take the student of this tutoring into account
+             */
+            tutoring_id?: string | null;
         };
         /** BreakIn */
         BreakIn: {
@@ -635,6 +772,38 @@ export interface components {
             end_date: string;
             /** Title */
             title: string;
+        };
+        /**
+         * BufferRule
+         * @description After a busy block: time to get home or rest before a lesson.
+         */
+        BufferRule: {
+            /**
+             * Id
+             * @description Send an existing rule's id to keep it
+             */
+            id?: string | null;
+            /**
+             * Hard
+             * @description Hard rules close time, soft ones lower a slot
+             * @default true
+             */
+            hard: boolean;
+            /**
+             * Weight
+             * @description The cost of breaking a soft rule
+             * @default 1
+             */
+            weight: number;
+            /** Minutes */
+            minutes: number;
+            /** Places */
+            places?: components["schemas"]["PlaceMinutesIn"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "buffer";
         };
         /** BusyBlockOut */
         BusyBlockOut: {
@@ -682,6 +851,11 @@ export interface components {
             sources: components["schemas"]["SourceOut"][];
             /** Places */
             places: components["schemas"]["PlaceOut"][];
+            /**
+             * Rules
+             * @description Scheduling rules, in the editor's order
+             */
+            rules: (components["schemas"]["WorkingHoursRule"] | components["schemas"]["DaysOffRule"] | components["schemas"]["BufferRule"] | components["schemas"]["TravelRule"] | components["schemas"]["OnlineOnlyRule"] | components["schemas"]["DailyLimitRule"] | components["schemas"]["MinBreakRule"])[];
         };
         /** ChildItem */
         ChildItem: {
@@ -712,6 +886,99 @@ export interface components {
             full_name: string;
             /** Birth Date */
             birth_date?: string | null;
+        };
+        /** DailyLimitRule */
+        DailyLimitRule: {
+            /**
+             * Id
+             * @description Send an existing rule's id to keep it
+             */
+            id?: string | null;
+            /**
+             * Hard
+             * @description Hard rules close time, soft ones lower a slot
+             * @default true
+             */
+            hard: boolean;
+            /**
+             * Weight
+             * @description The cost of breaking a soft rule
+             * @default 1
+             */
+            weight: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "daily_limit";
+            /** Max Lessons */
+            max_lessons: number;
+        };
+        /** DateSpanIn */
+        DateSpanIn: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /** DayWindowIn */
+        DayWindowIn: {
+            /**
+             * Weekday
+             * @description 0 is Monday
+             */
+            weekday: number;
+            /**
+             * Start
+             * Format: time
+             */
+            start: string;
+            /**
+             * End
+             * Format: time
+             * @description 00:00 means midnight at the end of the day
+             */
+            end: string;
+        };
+        /** DaysOffRule */
+        DaysOffRule: {
+            /**
+             * Id
+             * @description Send an existing rule's id to keep it
+             */
+            id?: string | null;
+            /**
+             * Hard
+             * @description Hard rules close time, soft ones lower a slot
+             * @default true
+             */
+            hard: boolean;
+            /**
+             * Weight
+             * @description The cost of breaking a soft rule
+             * @default 1
+             */
+            weight: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "days_off";
+            /** Weekdays */
+            weekdays?: number[];
+            /** Dates */
+            dates?: components["schemas"]["DateSpanIn"][];
         };
         /** ErrorDetail */
         ErrorDetail: {
@@ -832,6 +1099,19 @@ export interface components {
             /** Content */
             content?: string | null;
         };
+        /** IntervalOut */
+        IntervalOut: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+        };
         /** InvitationCreated */
         InvitationCreated: {
             invitation: components["schemas"]["InvitationOut"];
@@ -938,6 +1218,60 @@ export interface components {
             tutor: components["schemas"]["TutorProfileOut"] | null;
             student: components["schemas"]["StudentProfileOut"] | null;
         };
+        /** MinBreakRule */
+        MinBreakRule: {
+            /**
+             * Id
+             * @description Send an existing rule's id to keep it
+             */
+            id?: string | null;
+            /**
+             * Hard
+             * @description Hard rules close time, soft ones lower a slot
+             * @default true
+             */
+            hard: boolean;
+            /**
+             * Weight
+             * @description The cost of breaking a soft rule
+             * @default 1
+             */
+            weight: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "min_break";
+            /** Minutes */
+            minutes: number;
+        };
+        /** OnlineOnlyRule */
+        OnlineOnlyRule: {
+            /**
+             * Id
+             * @description Send an existing rule's id to keep it
+             */
+            id?: string | null;
+            /**
+             * Hard
+             * @description Hard rules close time, soft ones lower a slot
+             * @default true
+             */
+            hard: boolean;
+            /**
+             * Weight
+             * @description The cost of breaking a soft rule
+             * @default 1
+             */
+            weight: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "online_only";
+            /** Weekdays */
+            weekdays: number[];
+        };
         /** PasswordResetConfirm */
         PasswordResetConfirm: {
             /** Token */
@@ -960,6 +1294,16 @@ export interface components {
             /** Address */
             address?: string | null;
         };
+        /** PlaceMinutesIn */
+        PlaceMinutesIn: {
+            /**
+             * Place Id
+             * Format: uuid
+             */
+            place_id: string;
+            /** Minutes */
+            minutes: number;
+        };
         /** PlaceOut */
         PlaceOut: {
             /**
@@ -978,6 +1322,23 @@ export interface components {
             name?: string | null;
             /** Address */
             address?: string | null;
+        };
+        /** ReasonOut */
+        ReasonOut: {
+            kind: components["schemas"]["ZoneKind"];
+            /** @description own: the calendar asked about; partner: the student */
+            side: components["schemas"]["Side"] | null;
+            /** Hard */
+            hard: boolean;
+            /** Weight */
+            weight: number;
+            /**
+             * Rule Index
+             * @description Position of the rule in its calendar's list (or in the unsaved rules sent)
+             */
+            rule_index: number | null;
+            /** Title */
+            title: string | null;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -1007,6 +1368,37 @@ export interface components {
          * @enum {string}
          */
         Role: "tutor" | "student" | "parent";
+        /** RulesIn */
+        RulesIn: {
+            /** Rules */
+            rules: (components["schemas"]["WorkingHoursRule"] | components["schemas"]["DaysOffRule"] | components["schemas"]["BufferRule"] | components["schemas"]["TravelRule"] | components["schemas"]["OnlineOnlyRule"] | components["schemas"]["DailyLimitRule"] | components["schemas"]["MinBreakRule"])[];
+        };
+        /**
+         * Side
+         * @description Whose zone it is: the calendar that was asked about, or the other side of a tutoring.
+         * @enum {string}
+         */
+        Side: "own" | "partner";
+        /** SlotOut */
+        SlotOut: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Penalty
+             * @description Total weight of the soft rules the slot breaks; 0 is best
+             */
+            penalty: number;
+            /** Reasons */
+            reasons: components["schemas"]["ReasonOut"][];
+        };
         /**
          * SourceKind
          * @enum {string}
@@ -1249,6 +1641,38 @@ export interface components {
             /** Default Place Id */
             default_place_id?: string | null;
         };
+        /**
+         * TravelRule
+         * @description Offline lessons: time to get from a busy block to the lesson and back.
+         */
+        TravelRule: {
+            /**
+             * Id
+             * @description Send an existing rule's id to keep it
+             */
+            id?: string | null;
+            /**
+             * Hard
+             * @description Hard rules close time, soft ones lower a slot
+             * @default true
+             */
+            hard: boolean;
+            /**
+             * Weight
+             * @description The cost of breaking a soft rule
+             * @default 1
+             */
+            weight: number;
+            /** Minutes */
+            minutes: number;
+            /** Places */
+            places?: components["schemas"]["PlaceMinutesIn"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "travel";
+        };
         /** TutorProfileOut */
         TutorProfileOut: {
             /** Subjects */
@@ -1346,11 +1770,80 @@ export interface components {
             duration_minutes?: number | null;
             format?: components["schemas"]["LessonFormat"] | null;
         };
+        /** VerdictOut */
+        VerdictOut: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Available */
+            available: boolean;
+            /** Penalty */
+            penalty: number;
+            /**
+             * Reasons
+             * @description Why it is closed first, then the soft rules
+             */
+            reasons: components["schemas"]["ReasonOut"][];
+        };
         /**
          * WeekParity
          * @enum {string}
          */
         WeekParity: "every" | "odd" | "even";
+        /** WorkingHoursRule */
+        WorkingHoursRule: {
+            /**
+             * Id
+             * @description Send an existing rule's id to keep it
+             */
+            id?: string | null;
+            /**
+             * Hard
+             * @description Hard rules close time, soft ones lower a slot
+             * @default true
+             */
+            hard: boolean;
+            /**
+             * Weight
+             * @description The cost of breaking a soft rule
+             * @default 1
+             */
+            weight: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "working_hours";
+            /** Windows */
+            windows: components["schemas"]["DayWindowIn"][];
+        };
+        /**
+         * ZoneKind
+         * @description Why time is closed: a rule, or something that is not a rule.
+         * @enum {string}
+         */
+        ZoneKind: "busy" | "lesson" | "past" | "working_hours" | "days_off" | "buffer" | "travel" | "online_only" | "daily_limit" | "min_break";
+        /** ZoneOut */
+        ZoneOut: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            reason: components["schemas"]["ReasonOut"];
+        };
     };
     responses: never;
     parameters: never;
@@ -1721,6 +2214,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TutorStudentItem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_slots_api_tutor_students__tutoring_id__slots_get: {
+        parameters: {
+            query: {
+                start: string;
+                /** @description Exclusive, at most 31 days after start */
+                end: string;
+                /** @description Grid of slot starts */
+                step_minutes?: 15 | 30 | 60;
+                /** @description Also explain a lesson starting at this moment */
+                explain_at?: string | null;
+                duration_minutes?: number | null;
+                format?: components["schemas"]["LessonFormat"] | null;
+            };
+            header?: never;
+            path: {
+                tutoring_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilityOut"];
                 };
             };
             /** @description Error */
@@ -2467,6 +3001,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    replace_rules_api_schedule_rules_put: {
+        parameters: {
+            query?: {
+                /** @description A student's calendar instead of your own */
+                student_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": (components["schemas"]["WorkingHoursRule"] | components["schemas"]["DaysOffRule"] | components["schemas"]["BufferRule"] | components["schemas"]["TravelRule"] | components["schemas"]["OnlineOnlyRule"] | components["schemas"]["DailyLimitRule"] | components["schemas"]["MinBreakRule"])[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_availability_api_schedule_availability_post: {
+        parameters: {
+            query?: {
+                /** @description A student's calendar instead of your own */
+                student_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvailabilityRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilityOut"];
                 };
             };
             /** @description Error */

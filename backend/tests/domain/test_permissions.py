@@ -156,6 +156,14 @@ def test_only_the_tutor_of_a_link_edits_its_terms(student: str, persona: str) ->
 
 @pytest.mark.parametrize("student", STUDENTS)
 @pytest.mark.parametrize("persona", PERSONAS)
+def test_only_the_tutor_of_a_link_searches_its_slots(student: str, persona: str) -> None:
+    tutoring = TutoringFacts(tutor_id=TUTOR, student=STUDENTS[student])
+    assert can(PERSONAS[persona], Action.TUTORING_SLOTS, tutoring) is (persona == "tutor")
+    assert can(OTHER_TUTOR, Action.TUTORING_SLOTS, tutoring) is False
+
+
+@pytest.mark.parametrize("student", STUDENTS)
+@pytest.mark.parametrize("persona", PERSONAS)
 def test_tutoring_is_visible_to_whoever_sees_the_student(student: str, persona: str) -> None:
     facts = STUDENTS[student]
     tutoring = TutoringFacts(tutor_id=TUTOR, student=facts)

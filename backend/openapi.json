@@ -501,6 +501,147 @@
         }
       }
     },
+    "/api/tutor/students/{tutoring_id}/slots": {
+      "get": {
+        "tags": [
+          "tutor"
+        ],
+        "summary": "Get Slots",
+        "description": "Free slots for a lesson with this student, by your rules and the student's.\n\nDuration and format default to the ones agreed for the tutoring.",
+        "operationId": "get_slots_api_tutor_students__tutoring_id__slots_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tutoring_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tutoring Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Exclusive, at most 31 days after start",
+              "title": "End"
+            },
+            "description": "Exclusive, at most 31 days after start"
+          },
+          {
+            "name": "step_minutes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                15,
+                30,
+                60
+              ],
+              "type": "integer",
+              "description": "Grid of slot starts",
+              "default": 30,
+              "title": "Step Minutes"
+            },
+            "description": "Grid of slot starts"
+          },
+          {
+            "name": "explain_at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Also explain a lesson starting at this moment",
+              "title": "Explain At"
+            },
+            "description": "Also explain a lesson starting at this moment"
+          },
+          {
+            "name": "duration_minutes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 600,
+                  "minimum": 15
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Minutes"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/LessonFormat"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/students/{student_id}": {
       "get": {
         "tags": [
@@ -1705,6 +1846,180 @@
           }
         }
       }
+    },
+    "/api/schedule/rules": {
+      "put": {
+        "tags": [
+          "schedule"
+        ],
+        "summary": "Replace Rules",
+        "description": "Replace the calendar's scheduling rules. Send a rule's id to keep it.",
+        "operationId": "replace_rules_api_schedule_rules_put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A student's calendar instead of your own",
+              "title": "Student Id"
+            },
+            "description": "A student's calendar instead of your own"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/WorkingHoursRule"
+                      },
+                      {
+                        "$ref": "#/components/schemas/DaysOffRule"
+                      },
+                      {
+                        "$ref": "#/components/schemas/BufferRule"
+                      },
+                      {
+                        "$ref": "#/components/schemas/TravelRule"
+                      },
+                      {
+                        "$ref": "#/components/schemas/OnlineOnlyRule"
+                      },
+                      {
+                        "$ref": "#/components/schemas/DailyLimitRule"
+                      },
+                      {
+                        "$ref": "#/components/schemas/MinBreakRule"
+                      }
+                    ],
+                    "discriminator": {
+                      "propertyName": "kind",
+                      "mapping": {
+                        "working_hours": "#/components/schemas/WorkingHoursRule",
+                        "days_off": "#/components/schemas/DaysOffRule",
+                        "buffer": "#/components/schemas/BufferRule",
+                        "travel": "#/components/schemas/TravelRule",
+                        "online_only": "#/components/schemas/OnlineOnlyRule",
+                        "daily_limit": "#/components/schemas/DailyLimitRule",
+                        "min_break": "#/components/schemas/MinBreakRule"
+                      }
+                    }
+                  },
+                  "title": "Response Replace Rules Api Schedule Rules Put"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedule/availability": {
+      "post": {
+        "tags": [
+          "schedule"
+        ],
+        "summary": "Get Availability",
+        "description": "Free time and slots of the calendar, with the reason for every closed stretch.\n\nSend `rules` to preview unsaved rules; send `tutoring_id` (your own calendar only)\nto see the time that suits both you and the student.",
+        "operationId": "get_availability_api_schedule_availability_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A student's calendar instead of your own",
+              "title": "Student Id"
+            },
+            "description": "A student's calendar instead of your own"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1792,6 +2107,7 @@
           "student.manage_guardians",
           "tutoring.view",
           "tutoring.edit",
+          "tutoring.slots",
           "guardian_link.consent",
           "guardian_link.edit",
           "guardian_link.revoke",
@@ -1824,6 +2140,191 @@
           "role"
         ],
         "title": "AddRoleRequest"
+      },
+      "AvailabilityOut": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "description": "Slot starts are on this zone's wall-clock grid"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "title": "Duration Minutes"
+          },
+          "format": {
+            "$ref": "#/components/schemas/LessonFormat"
+          },
+          "free": {
+            "items": {
+              "$ref": "#/components/schemas/IntervalOut"
+            },
+            "type": "array",
+            "title": "Free",
+            "description": "Open time long enough for the lesson"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/SlotOut"
+            },
+            "type": "array",
+            "title": "Slots"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneOut"
+            },
+            "type": "array",
+            "title": "Zones",
+            "description": "Closed or spoiled time, each with its reason"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerdictOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "timezone",
+          "duration_minutes",
+          "format",
+          "free",
+          "slots",
+          "zones",
+          "truncated",
+          "explanation"
+        ],
+        "title": "AvailabilityOut"
+      },
+      "AvailabilityRequest": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End",
+            "description": "Exclusive, at most 31 days after start"
+          },
+          "step_minutes": {
+            "type": "integer",
+            "enum": [
+              15,
+              30,
+              60
+            ],
+            "title": "Step Minutes",
+            "description": "Grid of slot starts",
+            "default": 30
+          },
+          "explain_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explain At",
+            "description": "Also explain a lesson starting at this moment"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "maximum": 600.0,
+            "minimum": 15.0,
+            "title": "Duration Minutes",
+            "default": 60
+          },
+          "format": {
+            "$ref": "#/components/schemas/LessonFormat",
+            "default": "online"
+          },
+          "rules": {
+            "anyOf": [
+              {
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/WorkingHoursRule"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DaysOffRule"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BufferRule"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TravelRule"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OnlineOnlyRule"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DailyLimitRule"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MinBreakRule"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "kind",
+                    "mapping": {
+                      "buffer": "#/components/schemas/BufferRule",
+                      "daily_limit": "#/components/schemas/DailyLimitRule",
+                      "days_off": "#/components/schemas/DaysOffRule",
+                      "min_break": "#/components/schemas/MinBreakRule",
+                      "online_only": "#/components/schemas/OnlineOnlyRule",
+                      "travel": "#/components/schemas/TravelRule",
+                      "working_hours": "#/components/schemas/WorkingHoursRule"
+                    }
+                  }
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules",
+            "description": "Unsaved rules to use instead of the saved ones"
+          },
+          "tutoring_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tutoring Id",
+            "description": "Your own calendar only: also take the student of this tutoring into account"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "AvailabilityRequest",
+        "description": "Free time of one calendar; the rules editor sends its unsaved rules to preview them."
       },
       "BreakIn": {
         "properties": {
@@ -1881,6 +2382,63 @@
           "title"
         ],
         "title": "BreakOut"
+      },
+      "BufferRule": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Send an existing rule's id to keep it"
+          },
+          "hard": {
+            "type": "boolean",
+            "title": "Hard",
+            "description": "Hard rules close time, soft ones lower a slot",
+            "default": true
+          },
+          "weight": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Weight",
+            "description": "The cost of breaking a soft rule",
+            "default": 1
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 300.0,
+            "minimum": 0.0,
+            "title": "Minutes"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceMinutesIn"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Places"
+          },
+          "kind": {
+            "type": "string",
+            "const": "buffer",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "minutes",
+          "kind"
+        ],
+        "title": "BufferRule",
+        "description": "After a busy block: time to get home or rest before a lesson."
       },
       "BusyBlockOut": {
         "properties": {
@@ -1994,6 +2552,48 @@
             },
             "type": "array",
             "title": "Places"
+          },
+          "rules": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/WorkingHoursRule"
+                },
+                {
+                  "$ref": "#/components/schemas/DaysOffRule"
+                },
+                {
+                  "$ref": "#/components/schemas/BufferRule"
+                },
+                {
+                  "$ref": "#/components/schemas/TravelRule"
+                },
+                {
+                  "$ref": "#/components/schemas/OnlineOnlyRule"
+                },
+                {
+                  "$ref": "#/components/schemas/DailyLimitRule"
+                },
+                {
+                  "$ref": "#/components/schemas/MinBreakRule"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "buffer": "#/components/schemas/BufferRule",
+                  "daily_limit": "#/components/schemas/DailyLimitRule",
+                  "days_off": "#/components/schemas/DaysOffRule",
+                  "min_break": "#/components/schemas/MinBreakRule",
+                  "online_only": "#/components/schemas/OnlineOnlyRule",
+                  "travel": "#/components/schemas/TravelRule",
+                  "working_hours": "#/components/schemas/WorkingHoursRule"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Rules",
+            "description": "Scheduling rules, in the editor's order"
           }
         },
         "type": "object",
@@ -2003,7 +2603,8 @@
           "timezone",
           "allowed_actions",
           "sources",
-          "places"
+          "places",
+          "rules"
         ],
         "title": "CalendarOut",
         "description": "A person's busy-time setup: whose it is, what the viewer may do, sources and places."
@@ -2085,6 +2686,169 @@
           "full_name"
         ],
         "title": "CreateChildRequest"
+      },
+      "DailyLimitRule": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Send an existing rule's id to keep it"
+          },
+          "hard": {
+            "type": "boolean",
+            "title": "Hard",
+            "description": "Hard rules close time, soft ones lower a slot",
+            "default": true
+          },
+          "weight": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Weight",
+            "description": "The cost of breaking a soft rule",
+            "default": 1
+          },
+          "kind": {
+            "type": "string",
+            "const": "daily_limit",
+            "title": "Kind"
+          },
+          "max_lessons": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Lessons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "max_lessons"
+        ],
+        "title": "DailyLimitRule"
+      },
+      "DateSpanIn": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Title",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "DateSpanIn"
+      },
+      "DayWindowIn": {
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Weekday",
+            "description": "0 is Monday"
+          },
+          "start": {
+            "type": "string",
+            "format": "time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "time",
+            "title": "End",
+            "description": "00:00 means midnight at the end of the day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "start",
+          "end"
+        ],
+        "title": "DayWindowIn"
+      },
+      "DaysOffRule": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Send an existing rule's id to keep it"
+          },
+          "hard": {
+            "type": "boolean",
+            "title": "Hard",
+            "description": "Hard rules close time, soft ones lower a slot",
+            "default": true
+          },
+          "weight": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Weight",
+            "description": "The cost of breaking a soft rule",
+            "default": 1
+          },
+          "kind": {
+            "type": "string",
+            "const": "days_off",
+            "title": "Kind"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer",
+              "maximum": 6.0,
+              "minimum": 0.0,
+              "description": "0 is Monday"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Weekdays"
+          },
+          "dates": {
+            "items": {
+              "$ref": "#/components/schemas/DateSpanIn"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Dates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "DaysOffRule"
       },
       "ErrorDetail": {
         "properties": {
@@ -2340,6 +3104,26 @@
         "type": "object",
         "title": "IcsSourceCreate",
         "description": "A link to a feed (kept in sync) or the text of an .ics file (imported once)."
+      },
+      "IntervalOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "IntervalOut"
       },
       "InvitationCreated": {
         "properties": {
@@ -2647,6 +3431,107 @@
         ],
         "title": "MeResponse"
       },
+      "MinBreakRule": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Send an existing rule's id to keep it"
+          },
+          "hard": {
+            "type": "boolean",
+            "title": "Hard",
+            "description": "Hard rules close time, soft ones lower a slot",
+            "default": true
+          },
+          "weight": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Weight",
+            "description": "The cost of breaking a soft rule",
+            "default": 1
+          },
+          "kind": {
+            "type": "string",
+            "const": "min_break",
+            "title": "Kind"
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 5.0,
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "minutes"
+        ],
+        "title": "MinBreakRule"
+      },
+      "OnlineOnlyRule": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Send an existing rule's id to keep it"
+          },
+          "hard": {
+            "type": "boolean",
+            "title": "Hard",
+            "description": "Hard rules close time, soft ones lower a slot",
+            "default": true
+          },
+          "weight": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Weight",
+            "description": "The cost of breaking a soft rule",
+            "default": 1
+          },
+          "kind": {
+            "type": "string",
+            "const": "online_only",
+            "title": "Kind"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer",
+              "maximum": 6.0,
+              "minimum": 0.0,
+              "description": "0 is Monday"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Weekdays"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "weekdays"
+        ],
+        "title": "OnlineOnlyRule"
+      },
       "PasswordResetConfirm": {
         "properties": {
           "token": {
@@ -2710,6 +3595,27 @@
         ],
         "title": "PlaceIn"
       },
+      "PlaceMinutesIn": {
+        "properties": {
+          "place_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Place Id"
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 300.0,
+            "minimum": 0.0,
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "place_id",
+          "minutes"
+        ],
+        "title": "PlaceMinutesIn"
+      },
       "PlaceOut": {
         "properties": {
           "id": {
@@ -2772,6 +3678,65 @@
         "type": "object",
         "title": "PlaceUpdate"
       },
+      "ReasonOut": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ZoneKind"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "own: the calendar asked about; partner: the student"
+          },
+          "hard": {
+            "type": "boolean",
+            "title": "Hard"
+          },
+          "weight": {
+            "type": "integer",
+            "title": "Weight"
+          },
+          "rule_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Index",
+            "description": "Position of the rule in its calendar's list (or in the unsaved rules sent)"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "side",
+          "hard",
+          "weight",
+          "rule_index",
+          "title"
+        ],
+        "title": "ReasonOut"
+      },
       "RegisterRequest": {
         "properties": {
           "email": {
@@ -2830,6 +3795,100 @@
           "parent"
         ],
         "title": "Role"
+      },
+      "RulesIn": {
+        "properties": {
+          "rules": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/WorkingHoursRule"
+                },
+                {
+                  "$ref": "#/components/schemas/DaysOffRule"
+                },
+                {
+                  "$ref": "#/components/schemas/BufferRule"
+                },
+                {
+                  "$ref": "#/components/schemas/TravelRule"
+                },
+                {
+                  "$ref": "#/components/schemas/OnlineOnlyRule"
+                },
+                {
+                  "$ref": "#/components/schemas/DailyLimitRule"
+                },
+                {
+                  "$ref": "#/components/schemas/MinBreakRule"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "buffer": "#/components/schemas/BufferRule",
+                  "daily_limit": "#/components/schemas/DailyLimitRule",
+                  "days_off": "#/components/schemas/DaysOffRule",
+                  "min_break": "#/components/schemas/MinBreakRule",
+                  "online_only": "#/components/schemas/OnlineOnlyRule",
+                  "travel": "#/components/schemas/TravelRule",
+                  "working_hours": "#/components/schemas/WorkingHoursRule"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rules"
+        ],
+        "title": "RulesIn"
+      },
+      "Side": {
+        "type": "string",
+        "enum": [
+          "own",
+          "partner"
+        ],
+        "title": "Side",
+        "description": "Whose zone it is: the calendar that was asked about, or the other side of a tutoring."
+      },
+      "SlotOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "penalty": {
+            "type": "integer",
+            "title": "Penalty",
+            "description": "Total weight of the soft rules the slot breaks; 0 is best"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonOut"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "penalty",
+          "reasons"
+        ],
+        "title": "SlotOut"
       },
       "SourceKind": {
         "type": "string",
@@ -3520,6 +4579,63 @@
         ],
         "title": "TemplateSourceCreate"
       },
+      "TravelRule": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Send an existing rule's id to keep it"
+          },
+          "hard": {
+            "type": "boolean",
+            "title": "Hard",
+            "description": "Hard rules close time, soft ones lower a slot",
+            "default": true
+          },
+          "weight": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Weight",
+            "description": "The cost of breaking a soft rule",
+            "default": 1
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 300.0,
+            "minimum": 0.0,
+            "title": "Minutes"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceMinutesIn"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Places"
+          },
+          "kind": {
+            "type": "string",
+            "const": "travel",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "minutes",
+          "kind"
+        ],
+        "title": "TravelRule",
+        "description": "Offline lessons: time to get from a busy block to the lesson and back."
+      },
       "TutorProfileOut": {
         "properties": {
           "subjects": {
@@ -3797,6 +4913,45 @@
         "type": "object",
         "title": "UpdateTutoringRequest"
       },
+      "VerdictOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "penalty": {
+            "type": "integer",
+            "title": "Penalty"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonOut"
+            },
+            "type": "array",
+            "title": "Reasons",
+            "description": "Why it is closed first, then the soft rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "available",
+          "penalty",
+          "reasons"
+        ],
+        "title": "VerdictOut"
+      },
       "WeekParity": {
         "type": "string",
         "enum": [
@@ -3805,6 +4960,97 @@
           "even"
         ],
         "title": "WeekParity"
+      },
+      "WorkingHoursRule": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Send an existing rule's id to keep it"
+          },
+          "hard": {
+            "type": "boolean",
+            "title": "Hard",
+            "description": "Hard rules close time, soft ones lower a slot",
+            "default": true
+          },
+          "weight": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Weight",
+            "description": "The cost of breaking a soft rule",
+            "default": 1
+          },
+          "kind": {
+            "type": "string",
+            "const": "working_hours",
+            "title": "Kind"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/DayWindowIn"
+            },
+            "type": "array",
+            "maxItems": 21,
+            "title": "Windows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "windows"
+        ],
+        "title": "WorkingHoursRule"
+      },
+      "ZoneKind": {
+        "type": "string",
+        "enum": [
+          "busy",
+          "lesson",
+          "past",
+          "working_hours",
+          "days_off",
+          "buffer",
+          "travel",
+          "online_only",
+          "daily_limit",
+          "min_break"
+        ],
+        "title": "ZoneKind",
+        "description": "Why time is closed: a rule, or something that is not a rule."
+      },
+      "ZoneOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReasonOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "reason"
+        ],
+        "title": "ZoneOut"
       }
     },
     "securitySchemes": {

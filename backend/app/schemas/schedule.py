@@ -9,6 +9,7 @@ from app.domain.schedule import WeekParity
 from app.integrations.ics_fetch import MAX_ICS_BYTES
 from app.models import BusyBlock, Place, ScheduleSource, SourceKind
 from app.schemas.common import TimeZoneName
+from app.schemas.rules import RuleIn
 
 MAX_TERM_DAYS = 366
 MAX_ENTRIES = 100
@@ -212,6 +213,7 @@ class CalendarOut(BaseModel):
     allowed_actions: list[Action]
     sources: list[SourceOut]
     places: list[PlaceOut]
+    rules: list[RuleIn] = Field(description="Scheduling rules, in the editor's order")
 
 
 class BusyBlockOut(BaseModel):

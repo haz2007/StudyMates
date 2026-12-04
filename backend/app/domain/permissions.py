@@ -37,6 +37,7 @@ class Action(StrEnum):
 
     TUTORING_VIEW = "tutoring.view"
     TUTORING_EDIT = "tutoring.edit"
+    TUTORING_SLOTS = "tutoring.slots"
 
     GUARDIAN_LINK_CONSENT = "guardian_link.consent"
     GUARDIAN_LINK_EDIT = "guardian_link.edit"
@@ -225,6 +226,10 @@ def _can_on_tutoring(user_id: UUID, action: Action, tutoring: TutoringFacts) -> 
                 user_id, Action.STUDENT_VIEW, tutoring.student
             )
         case Action.TUTORING_EDIT:
+            return user_id == tutoring.tutor_id
+        case Action.TUTORING_SLOTS:
+            # The tutor sees the student's timetable anyway. Students and parents get slots
+            # when they book lessons, without the tutor's own busy time.
             return user_id == tutoring.tutor_id
         case _:
             return False
