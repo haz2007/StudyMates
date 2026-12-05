@@ -69,19 +69,47 @@ export function subjectColors(
   };
 }
 
-/** A pale wash of a colour for the inside of a hollow block. */
-export function tint(color: string): string {
-  return `${color}1f`;
+/**
+ * A colour blended with white: 0 keeps it, 1 is white. Every fill in the calendars is
+ * solid, so a block or a shade never lets what is under it show through.
+ */
+export function lighten(color: string, amount: number): string {
+  const channels = [1, 3, 5].map((at) => {
+    const value = parseInt(color.slice(at, at + 2), 16);
+    return Math.round(value + (255 - value) * amount)
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${channels.join("")}`;
 }
 
-/** FullCalendar colours of a class: filled in person, hollow online. */
-export function classColors(color: string, online: boolean) {
-  return online
-    ? {
-        backgroundColor: tint(color),
-        borderColor: color,
-        textColor: color,
-        classNames: ["sm-online"],
-      }
-    : { backgroundColor: color, borderColor: color, textColor: "#ffffff" };
+/** Background shades of the free-time calendar. */
+export const SHADE_COLORS = {
+  free: lighten(FREE, 0.72),
+  closed: lighten(CLOSED, 0.5),
+  soft: lighten(SOFT, 0.65),
+  past: lighten(PAST, 0.6),
+} as const;
+
+const INK = "#13201e";
+
+/**
+ * FullCalendar colours of a class: filled in person, hollow with a dashed edge online,
+ * pale once it is over.
+ */
+export function classColors(color: string, online: boolean, past = false) {
+  if (online) {
+    return {
+      backgroundColor: lighten(color, past ? 0.94 : 0.88),
+      borderColor: past ? lighten(color, 0.45) : color,
+      textColor: past ? INK : color,
+      classNames: ["sm-online"],
+    };
+  }
+  const fill = past ? lighten(color, 0.55) : color;
+  return {
+    backgroundColor: fill,
+    borderColor: fill,
+    textColor: past ? INK : "#ffffff",
+  };
 }

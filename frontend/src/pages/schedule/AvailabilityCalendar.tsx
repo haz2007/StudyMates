@@ -2,16 +2,16 @@ import ruLocale from "@fullcalendar/core/locales/ru";
 import interactionPlugin from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import type { BusyRange } from "@/api/schedule";
 import type { AvailabilityOut } from "@/api/types";
 import {
-  CLOSED,
+  classColors,
   FREE,
+  lighten,
   NEUTRAL,
-  PAST,
-  SOFT,
+  SHADE_COLORS,
   subjectColors,
   WRONG,
 } from "@/lib/calendarColors";
@@ -21,30 +21,31 @@ import { shadeWeek, type Shade } from "@/lib/shades";
 import { CalendarLegend, type LegendItem } from "./CalendarLegend";
 
 const SHADES: Record<Shade, { color: string; classNames?: string[] }> = {
-  free: { color: FREE },
-  closed: { color: CLOSED, classNames: ["sm-hatch"] },
-  soft: { color: SOFT },
-  past: { color: PAST },
+  free: { color: SHADE_COLORS.free },
+  closed: { color: SHADE_COLORS.closed, classNames: ["sm-hatch"] },
+  soft: { color: SHADE_COLORS.soft },
+  past: { color: SHADE_COLORS.past },
 };
 
-/** Background washes at the strength FullCalendar paints them (30%). */
-const wash = (color: string) => ({ backgroundColor: `${color}4d` });
-
 const LEGEND: LegendItem[] = [
-  { label: "Можно заниматься", style: wash(FREE) },
+  { label: "Можно заниматься", style: { backgroundColor: SHADE_COLORS.free } },
   {
     label: "Закрыто правилом",
     className: "sm-hatch",
-    style: { backgroundColor: `${CLOSED}80` },
+    style: { backgroundColor: SHADE_COLORS.closed },
   },
-  { label: "Нарушает пожелание", style: wash(SOFT) },
-  { label: "Уже прошло", style: wash(PAST) },
+  {
+    label: "Нарушает пожелание",
+    style: { backgroundColor: SHADE_COLORS.soft },
+  },
+  { label: "Уже прошло", style: { backgroundColor: SHADE_COLORS.past } },
 ];
 
 /**
- * The week as the slot engine sees it: open time in green, time closed by a rule striped
- * grey, time a soft rule spoils in orange, past time pale; your classes in their subject
- * colours, a student's in slate. A click asks why.
+ * The week as the slot engine sees it, one layer over another by importance: classes
+ * (yours in their subject colours, a student's in slate), then past time, time closed by
+ * a rule (striped), time a soft rule spoils (orange) and free time (green). Every fill
+ * is solid, so layers never mix. A click asks why.
  */
 export function AvailabilityCalendar({
   result,
@@ -59,6 +60,8 @@ export function AvailabilityCalendar({
   onRange: (range: BusyRange) => void;
   onPick: (start: string) => void;
 }) {
+  // When the page opened: classes that ended before it are drawn pale.
+  const [now] = useState(() => Date.now());
   const events = useMemo(() => {
     if (!result) return [];
     const colorOf = subjectColors(subjects);
@@ -91,7 +94,11 @@ export function AvailabilityCalendar({
           title: partner ? `${partnerName}: ${name}` : name,
           start: zone.start,
           end: zone.end,
-          color: partner ? NEUTRAL : colorOf(reason.title),
+          ...classColors(
+            partner ? NEUTRAL : colorOf(reason.title),
+            false,
+            Date.parse(zone.end) <= now,
+          ),
           extendedProps: { tip: reasonText(reason, partnerName) },
         };
       });
@@ -104,7 +111,7 @@ export function AvailabilityCalendar({
             start: result.explanation.start,
             end: result.explanation.end,
             display: "background",
-            color: result.explanation.available ? FREE : WRONG,
+            color: lighten(result.explanation.available ? FREE : WRONG, 0.45),
             classNames: ["sm-picked"],
             extendedProps: {
               tip: result.explanation.available
@@ -115,7 +122,7 @@ export function AvailabilityCalendar({
         ]
       : [];
     return [...shades, ...blocks, ...picked];
-  }, [result, subjects, partnerName]);
+  }, [result, subjects, partnerName, now]);
 
   const legend = partnerName
     ? [

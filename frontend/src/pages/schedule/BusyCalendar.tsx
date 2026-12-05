@@ -9,9 +9,9 @@ import type { PlaceOut } from "@/api/types";
 import { QueryError } from "@/components/states";
 import {
   classColors,
+  lighten,
   NEUTRAL,
   subjectColors,
-  tint,
 } from "@/lib/calendarColors";
 import { browserTimeZone } from "@/lib/format";
 
@@ -22,7 +22,7 @@ const LEGEND = [
   {
     label: "Онлайн",
     style: {
-      backgroundColor: tint(NEUTRAL),
+      backgroundColor: lighten(NEUTRAL, 0.88),
       borderColor: NEUTRAL,
       borderStyle: "dashed",
     },
@@ -40,6 +40,8 @@ export function BusyCalendar({
 }) {
   const [range, setRange] = useState<BusyRange | null>(null);
   const busy = useBusy(studentId, range);
+  // When the page opened: classes that ended before it are drawn pale.
+  const [now] = useState(() => Date.now());
 
   const events = useMemo(() => {
     const colorOf = subjectColors(subjects);
@@ -55,11 +57,15 @@ export function BusyCalendar({
         title: block.title || "Занято",
         start: block.starts_at,
         end: block.ends_at,
-        ...classColors(colorOf(block.title), block.online),
+        ...classColors(
+          colorOf(block.title),
+          block.online,
+          Date.parse(block.ends_at) <= now,
+        ),
         extendedProps: { where: where.join(" · ") },
       };
     });
-  }, [busy.data, subjects, places]);
+  }, [busy.data, subjects, places, now]);
 
   return (
     <div className="flex flex-col gap-3">

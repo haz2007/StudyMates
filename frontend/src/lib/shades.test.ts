@@ -63,28 +63,43 @@ describe("shadeWeek", () => {
       segments.map(({ start, end, shade }) => [start, end, shade]),
     ).toEqual([
       [at(0), at(9), "past"],
-      [at(9), at(10), "closed"],
-      [at(10), at(11), "closed"],
+      [at(9), at(11), "closed"],
       [at(11), at(16), "free"],
       [at(16), at(18), "soft"],
       [at(18), at(24), "closed"],
     ]);
-    // A stretch says every rule that closes it, once.
+    // Working hours and travel close the morning together: one stretch, no seam, and
+    // it names both rules once.
     expect(segments[1]!.reasons).toEqual([hours, travel]);
-    expect(segments[2]!.reasons).toEqual([travel]);
-    expect(segments[4]!.reasons).toEqual([evening]);
-    // No stretch overlaps the next.
+    expect(segments[3]!.reasons).toEqual([evening]);
+    // No stretch overlaps the next or touches one of its own shade.
     for (let i = 1; i < segments.length; i += 1) {
       expect(segments[i]!.start >= segments[i - 1]!.end).toBe(true);
+      if (segments[i]!.start === segments[i - 1]!.end) {
+        expect(segments[i]!.shade).not.toBe(segments[i - 1]!.shade);
+      }
     }
   });
 
-  it("leaves busy blocks to be drawn as blocks", () => {
+  it("leaves the time of a class to the class", () => {
+    const hours = reason("working_hours");
     const segments = shadeWeek(
-      week([[10, 12]], [[12, 13, reason("busy", { title: "Физика" })]]),
+      week(
+        [[10, 12]],
+        [
+          [6, 10, hours],
+          [8, 9, reason("busy", { title: "Физика", rule_index: null })],
+          [12, 13, reason("busy", { title: "Химия", rule_index: null })],
+        ],
+      ),
     );
-    expect(segments).toEqual([
-      { start: at(10), end: at(12), shade: "free", reasons: [] },
+    // Nothing is drawn under a class, even where a rule also closes the time.
+    expect(
+      segments.map(({ start, end, shade }) => [start, end, shade]),
+    ).toEqual([
+      [at(6), at(8), "closed"],
+      [at(9), at(10), "closed"],
+      [at(10), at(12), "free"],
     ]);
   });
 });

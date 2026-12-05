@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   classColors,
+  lighten,
   NEUTRAL,
+  SHADE_COLORS,
   SUBJECT_COLORS,
   subjectColors,
 } from "./calendarColors";
@@ -53,5 +55,27 @@ describe("subject colours", () => {
       textColor: "#2f64c8",
       classNames: ["sm-online"],
     });
+  });
+
+  it("are solid, so nothing under a block or a shade shows through", () => {
+    expect(lighten("#0e7c6b", 0)).toBe("#0e7c6b");
+    expect(lighten("#0e7c6b", 1)).toBe("#ffffff");
+    expect(lighten("#000000", 0.5)).toBe("#808080");
+    const fills = [
+      ...Object.values(SHADE_COLORS),
+      ...[false, true].flatMap((online) =>
+        [false, true].flatMap((past) => {
+          const colors = classColors("#2f64c8", online, past);
+          return [colors.backgroundColor, colors.borderColor];
+        }),
+      ),
+    ];
+    for (const fill of fills) expect(fill).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it("draw a class that is over pale, with dark text", () => {
+    const past = classColors("#2f64c8", false, true);
+    expect(past.backgroundColor).toBe(lighten("#2f64c8", 0.55));
+    expect(past.textColor).toBe("#13201e");
   });
 });

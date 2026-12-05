@@ -2,7 +2,7 @@ import type { AvailabilityOut, ReasonOut } from "@/api/types";
 
 export type Shade = "past" | "closed" | "soft" | "free";
 
-/** A stretch of the week with one shade: the zones under it never pile up. */
+/** A stretch of the week with one shade and every reason for it: nothing piles up. */
 export type ShadeSegment = {
   start: string;
   end: string;
@@ -10,38 +10,39 @@ export type ShadeSegment = {
   reasons: ReasonOut[];
 };
 
-// What a stretch shows when several zones cover it: time that has passed is gone
-// whatever the rules say, a rule that closes time beats one that only spoils it.
-const ORDER: Shade[] = ["past", "closed", "soft", "free"];
+type Layer = Shade | "busy";
 
-function shadeOf(reason: ReasonOut): Shade {
+// What a stretch shows when several zones cover it, the most important first: a class
+// or a lesson owns its time outright, then time that has passed, then a rule that closes
+// time, one that only spoils it, and free time last.
+const ORDER: Layer[] = ["busy", "past", "closed", "soft", "free"];
+
+function layerOf(reason: ReasonOut): Layer {
+  if (reason.kind === "busy" || reason.kind === "lesson") return "busy";
   if (reason.kind === "past") return "past";
   return reason.hard ? "closed" : "soft";
 }
 
 /**
  * The background of the free-time calendar: free time and rule zones cut into stretches
- * that do not overlap, each with the strongest shade over it and the reasons for it.
- * Busy blocks and lessons are not here: they are drawn as blocks of their own.
+ * that neither overlap nor touch one of the same shade, each with the most important
+ * shade over it and the reasons for it. Time under a class or a lesson has no shade at
+ * all: the block itself is drawn there, and nothing shows through or around it.
  */
 export function shadeWeek(result: AvailabilityOut): ShadeSegment[] {
   const spans = [
     ...result.free.map((interval) => ({
       start: Date.parse(interval.start),
       end: Date.parse(interval.end),
-      shade: "free" as Shade,
+      layer: "free" as Layer,
       reason: null,
     })),
-    ...result.zones
-      .filter(
-        ({ reason }) => reason.kind !== "busy" && reason.kind !== "lesson",
-      )
-      .map((zone) => ({
-        start: Date.parse(zone.start),
-        end: Date.parse(zone.end),
-        shade: shadeOf(zone.reason),
-        reason: zone.reason,
-      })),
+    ...result.zones.map((zone) => ({
+      start: Date.parse(zone.start),
+      end: Date.parse(zone.end),
+      layer: layerOf(zone.reason),
+      reason: zone.reason,
+    })),
   ];
   const cuts = [
     ...new Set(spans.flatMap((span) => [span.start, span.end])),
@@ -59,21 +60,19 @@ export function shadeWeek(result: AvailabilityOut): ShadeSegment[] {
     const over = spans.filter((span) => span.start < to && span.end > from);
     if (over.length === 0) continue;
     const shade = ORDER.find((candidate) =>
-      over.some((span) => span.shade === candidate),
+      over.some((span) => span.layer === candidate),
     )!;
+    if (shade === "busy") continue;
     const reasons = unique(
       over
-        .filter((span) => span.shade === shade && span.reason !== null)
+        .filter((span) => span.layer === shade && span.reason !== null)
         .map((span) => span.reason!),
     );
+    // Neighbours with the same shade become one stretch: one wash, no seams in it.
     const last = segments.at(-1);
-    if (
-      last &&
-      last.to === from &&
-      last.shade === shade &&
-      JSON.stringify(last.reasons) === JSON.stringify(reasons)
-    ) {
+    if (last && last.to === from && last.shade === shade) {
       last.to = to;
+      last.reasons = unique([...last.reasons, ...reasons]);
       continue;
     }
     segments.push({ from, to, shade, reasons });
