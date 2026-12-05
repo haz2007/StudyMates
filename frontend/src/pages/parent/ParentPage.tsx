@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Tabs } from "@/components/ui/tabs";
 import { plural, todayIso } from "@/lib/format";
 import { permissionsSummary } from "@/lib/permissions";
 
@@ -32,8 +33,13 @@ export function ParentPage() {
         title="Кабинет родителя"
         description="Дети, их репетиторы и ваш доступ к их учёбе."
       />
-      <ChildrenCard />
-      <AddChildCard />
+      <Tabs
+        label="Кабинет родителя"
+        tabs={[
+          { id: "children", label: "Дети", content: <ChildrenCard /> },
+          { id: "add", label: "Добавить ребёнка", content: <AddChildCard /> },
+        ]}
+      />
     </>
   );
 }
@@ -52,8 +58,8 @@ function ChildrenCard() {
         <QueryError error={error} onRetry={() => void refetch()} />
       ) : data.length === 0 ? (
         <EmptyState>
-          Здесь появятся дети: добавьте ребёнка ниже или откройте приглашение от
-          репетитора или ученика.
+          Здесь появятся дети: добавьте ребёнка на вкладке «Добавить ребёнка»
+          или откройте приглашение от репетитора или ученика.
         </EmptyState>
       ) : (
         <ul className="flex flex-col divide-y divide-ink/5">

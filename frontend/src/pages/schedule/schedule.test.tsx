@@ -109,7 +109,7 @@ describe("schedule", () => {
       },
       "GET /api/schedule/busy": { body: BUSY },
     });
-    renderApp("/app/schedule");
+    const { user } = renderApp("/app/schedule");
 
     expect(
       await screen.findByRole("heading", { name: "Моё расписание" }),
@@ -126,6 +126,9 @@ describe("schedule", () => {
     expect(online.style.borderColor).not.toBe(
       screen.getByTitle("Матанализ — ауд. 512").style.borderColor,
     );
+
+    // Sources have a tab of their own.
+    await user.click(screen.getByRole("tab", { name: /Источники/ }));
     expect(screen.getByText(/добавлено 12/)).toBeInTheDocument();
     expect(screen.getByText("calendar.example")).toBeInTheDocument();
     expect(
@@ -150,7 +153,7 @@ describe("schedule", () => {
         return { status: 201, body: created };
       },
     });
-    const { user } = renderApp("/app/schedule");
+    const { user } = renderApp("/app/schedule?tab=sources");
 
     await user.type(
       await screen.findByLabelText("Ссылка на календарь"),
@@ -175,7 +178,7 @@ describe("schedule", () => {
         body: apiError("ics_blocked_address"),
       },
     });
-    const { user } = renderApp("/app/schedule");
+    const { user } = renderApp("/app/schedule?tab=sources");
 
     await user.type(
       await screen.findByLabelText("Ссылка на календарь"),

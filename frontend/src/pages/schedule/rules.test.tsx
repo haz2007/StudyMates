@@ -116,6 +116,8 @@ describe("rules and free time", () => {
     ).toBeInTheDocument();
     expect(previews(calls)[0]?.rules).toEqual([BUFFER]);
 
+    // Rules have a tab of their own; the preview keeps up from either tab.
+    await user.click(screen.getByRole("tab", { name: /Правила/ }));
     const rule = within(
       screen.getByRole("listitem", { name: "1. Буфер после занятости" }),
     );
@@ -156,7 +158,7 @@ describe("rules and free time", () => {
       "GET /api/tutor/students": { body: [] },
       "POST /api/schedule/availability": { body: availability() },
     });
-    const { user } = renderApp("/app/schedule/rules");
+    const { user } = renderApp("/app/schedule/rules?tab=rules");
 
     await user.selectOptions(
       await screen.findByLabelText("Добавить правило"),
@@ -201,7 +203,7 @@ describe("rules and free time", () => {
       "GET /api/tutor/students": { body: [] },
       "POST /api/schedule/availability": { body: availability() },
     });
-    const { user } = renderApp("/app/schedule/rules");
+    const { user } = renderApp("/app/schedule/rules?tab=rules");
 
     const rule = within(
       await screen.findByRole("listitem", { name: "1. Буфер после занятости" }),
@@ -328,7 +330,7 @@ describe("rules and free time", () => {
       },
       "POST /api/schedule/availability": { body: availability() },
     });
-    renderApp("/app/schedule/rules?student=student-1");
+    renderApp("/app/schedule/rules?student=student-1&tab=rules");
 
     expect(
       await screen.findByRole("heading", { name: "Правила: Иван Ученик" }),

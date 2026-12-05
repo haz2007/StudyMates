@@ -31,8 +31,10 @@
 
 ## Шрифт
 
-[Nunito](https://fonts.google.com/specimen/Nunito) — округлый, дружелюбный, поддерживает кириллицу.
-Надпись логотипа: Nunito 900, «Study» цветом ink, «Mates» цветом primary.
+Интерфейс: [Onest](https://fonts.google.com/specimen/Onest) — спокойный гротеск, сделанный для кириллицы;
+заголовки 800, кнопки 600, текст 400.
+Надпись логотипа: [Nunito](https://fonts.google.com/specimen/Nunito) 900 — округлый, дружелюбный;
+«Study» цветом ink, «Mates» цветом primary.
 
 > В `logo-horizontal*.svg` надпись пока текстом, а не кривыми: без установленного Nunito браузер подставит
 > системный шрифт. Перед релизом надпись нужно перевести в кривые.

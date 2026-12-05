@@ -24,6 +24,7 @@ export function Logo({ className }: LogoProps) {
       <text
         x="112"
         y="68"
+        fontFamily="Nunito, ui-sans-serif, sans-serif"
         fontWeight="900"
         fontSize="52"
         letterSpacing="-0.5"

@@ -19,7 +19,7 @@ export function AuthLayout({ title, description, children, footer }: Props) {
       </Link>
       <Card>
         <CardHeader>
-          <h1 className="text-2xl font-black tracking-tight">{title}</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
           {description ? (
             <CardDescription>{description}</CardDescription>
           ) : null}

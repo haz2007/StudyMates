@@ -78,7 +78,7 @@ export function PageHeader({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+      <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
         {title}
       </h1>
       {description ? <p className="text-ink-muted">{description}</p> : null}

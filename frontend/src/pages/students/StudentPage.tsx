@@ -22,10 +22,17 @@ export function StudentPage() {
       ) : error ? (
         <QueryError error={error} onRetry={() => void refetch()} />
       ) : (
-        <>
-          <StudentOverview student={data} isSelf />
-          <InvitationsCard />
-        </>
+        <StudentOverview
+          student={data}
+          isSelf
+          extraTabs={[
+            {
+              id: "invitations",
+              label: "Приглашения",
+              content: <InvitationsCard />,
+            },
+          ]}
+        />
       )}
     </>
   );

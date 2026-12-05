@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/AppLayout";
 import { EmptyState, Loading, QueryError } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { TabCount, Tabs } from "@/components/ui/tabs";
 import { allows } from "@/lib/permissions";
 
 import { AddIcsCard } from "./AddIcsCard";
@@ -86,30 +87,59 @@ export function SchedulePage() {
           Правила и свободное время
         </Link>
       </Button>
-      <Card>
-        <CardContent>
-          <Suspense fallback={<Loading label="Загружаем календарь…" />}>
-            <BusyCalendar
-              studentId={studentId}
-              subjects={subjects}
-              places={places}
-            />
-          </Suspense>
-        </CardContent>
-      </Card>
-      <SourcesCard
-        sources={sources}
-        studentId={studentId}
-        canManage={canManage}
+      <Tabs
+        label="Расписание"
+        tabs={[
+          {
+            id: "calendar",
+            label: "Календарь",
+            content: (
+              <Card>
+                <CardContent>
+                  <Suspense fallback={<Loading label="Загружаем календарь…" />}>
+                    <BusyCalendar
+                      studentId={studentId}
+                      subjects={subjects}
+                      places={places}
+                    />
+                  </Suspense>
+                </CardContent>
+              </Card>
+            ),
+          },
+          {
+            id: "sources",
+            label: "Источники",
+            badge: <TabCount value={sources.length} />,
+            content: (
+              <>
+                <SourcesCard
+                  sources={sources}
+                  studentId={studentId}
+                  canManage={canManage}
+                />
+                {canManage ? <AddIcsCard studentId={studentId} /> : null}
+              </>
+            ),
+          },
+          ...(canManage || places.length > 0
+            ? [
+                {
+                  id: "places",
+                  label: "Места",
+                  badge: <TabCount value={places.length} />,
+                  content: (
+                    <PlacesCard
+                      places={places}
+                      studentId={studentId}
+                      canManage={canManage}
+                    />
+                  ),
+                },
+              ]
+            : []),
+        ]}
       />
-      {canManage ? <AddIcsCard studentId={studentId} /> : null}
-      {canManage || places.length > 0 ? (
-        <PlacesCard
-          places={places}
-          studentId={studentId}
-          canManage={canManage}
-        />
-      ) : null}
     </>
   );
 }

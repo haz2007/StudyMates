@@ -5,16 +5,18 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl font-bold whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-brand-300 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out outline-none select-none focus-visible:ring-3 focus-visible:ring-brand-300 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-brand-500 text-white hover:bg-brand-600",
+        default:
+          "bg-brand-500 text-white shadow-sm shadow-brand-600/20 hover:bg-brand-600 hover:shadow-md hover:shadow-brand-600/25",
         outline:
-          "border border-ink/15 bg-white text-ink hover:border-brand-300 hover:bg-brand-50",
+          "border border-ink/15 bg-white text-ink shadow-xs hover:border-brand-300 hover:bg-brand-50 hover:text-brand-600",
         ghost: "text-ink-muted hover:bg-brand-50 hover:text-ink",
-        destructive: "bg-red-600 text-white hover:bg-red-700",
-        link: "text-brand-500 underline-offset-4 hover:underline",
+        destructive:
+          "bg-red-600 text-white shadow-sm hover:bg-red-700 hover:shadow-md",
+        link: "text-brand-500 underline-offset-4 hover:underline active:scale-100",
       },
       size: {
         default: "h-11 px-5 text-sm",

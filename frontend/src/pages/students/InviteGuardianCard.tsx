@@ -37,12 +37,15 @@ export function InviteGuardianCard({
     create.mutate({
       kind: "guardian",
       student_id: student.id,
-      permissions,
+      permissions: pickRights ? permissions : ALL_PERMISSIONS,
       email: email.trim() || null,
     });
   }
 
   const needsConsent = student.guardian_consent_required && !isSelf;
+  // A student inviting a parent does not pick rights up front: the parent gets the full
+  // view, and an adult student narrows it later with «Права» in the list of parents.
+  const pickRights = !isSelf;
 
   return (
     <Card>
@@ -53,7 +56,9 @@ export function InviteGuardianCard({
         <CardDescription>
           {needsConsent
             ? "Родитель увидит данные только после согласия ученика."
-            : "Родитель получит доступ сразу после того, как примет приглашение."}
+            : isSelf && student.guardian_consent_required
+              ? "Родитель получит доступ, как только примет приглашение. Что ему видно, можно поменять кнопкой «Права» в списке родителей."
+              : "Родитель получит доступ сразу после того, как примет приглашение."}
         </CardDescription>
       </CardHeader>
       {create.data ? (
@@ -74,7 +79,12 @@ export function InviteGuardianCard({
         <form onSubmit={submit} noValidate>
           <CardContent>
             <FormError error={create.error} />
-            <PermissionsFields value={permissions} onChange={setPermissions} />
+            {pickRights ? (
+              <PermissionsFields
+                value={permissions}
+                onChange={setPermissions}
+              />
+            ) : null}
             <Field
               label="Email родителя"
               hint="Необязательно: пришлём ссылку письмом."

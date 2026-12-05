@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/input";
+import { TabCount, Tabs } from "@/components/ui/tabs";
 import { useCurrentUser } from "@/features/currentUser";
 import {
   browserTimeZone,
@@ -155,7 +156,8 @@ function RulesEditor({
   const [tutoringId, setTutoringId] = useState(initialTutoring ?? "");
   const tutoring = tutorings.data?.find((item) => item.id === tutoringId);
 
-  const [range, setRange] = useState<BusyRange | null>(null);
+  // This week until the calendar says otherwise: the preview runs on the rules tab too.
+  const [range, setRange] = useState<BusyRange | null>(thisWeek);
   // Unset: the length and format agreed with the chosen student, or an hour online.
   const [durationChoice, setDuration] = useState<number | null>(null);
   const [formatChoice, setFormat] = useState<LessonFormat | null>(null);
@@ -209,7 +211,7 @@ function RulesEditor({
     });
   }
 
-  return (
+  const freeTime = (
     <>
       <Card>
         <CardHeader>
@@ -298,7 +300,11 @@ function RulesEditor({
           ) : null}
         </CardContent>
       </Card>
+    </>
+  );
 
+  const rulesCard = (
+    <>
       <Card>
         <CardHeader>
           <CardTitle>Правила</CardTitle>
@@ -381,6 +387,39 @@ function RulesEditor({
       </Card>
     </>
   );
+
+  return (
+    <Tabs
+      label="Правила и свободное время"
+      tabs={[
+        { id: "free", label: "Свободное время", content: freeTime },
+        {
+          id: "rules",
+          label: "Правила",
+          badge: dirty ? (
+            <span
+              title="Есть несохранённые изменения"
+              aria-label="есть несохранённые изменения"
+              className="size-2 rounded-full bg-accent-500"
+            />
+          ) : (
+            <TabCount value={drafts.length} />
+          ),
+          content: rulesCard,
+        },
+      ]}
+    />
+  );
+}
+
+/** Monday to Monday around today, in local time: the week the calendar opens on. */
+function thisWeek(): BusyRange {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const end = new Date(start);
+  end.setDate(end.getDate() + 7);
+  return { start: start.toISOString(), end: end.toISOString() };
 }
 
 function Verdict({

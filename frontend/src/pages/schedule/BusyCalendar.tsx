@@ -15,6 +15,7 @@ import {
 } from "@/lib/calendarColors";
 import { browserTimeZone } from "@/lib/format";
 
+import { useDayView } from "./calendarNow";
 import { CalendarLegend } from "./CalendarLegend";
 
 const LEGEND = [
@@ -40,6 +41,7 @@ export function BusyCalendar({
 }) {
   const [range, setRange] = useState<BusyRange | null>(null);
   const busy = useBusy(studentId, range);
+  const dayView = useDayView();
   // When the page opened: classes that ended before it are drawn pale.
   const [now] = useState(() => Date.now());
 
@@ -83,10 +85,7 @@ export function BusyCalendar({
         }}
         firstDay={1}
         allDaySlot={false}
-        slotMinTime="07:00:00"
-        slotMaxTime="23:00:00"
-        height="auto"
-        nowIndicator
+        {...dayView}
         // Classes at the same time stand side by side instead of piling up.
         slotEventOverlap={false}
         events={events}

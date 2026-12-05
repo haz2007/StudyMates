@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import type { StudentDetail } from "@/api/types";
 import { Button } from "@/components/ui/button";
+import { TabCount, Tabs, type Tab } from "@/components/ui/tabs";
 import { allows } from "@/lib/permissions";
 
 import { EditStudentCard } from "./EditStudentCard";
@@ -17,14 +18,50 @@ import { TutoringsCard } from "./TutoringsCard";
 export function StudentOverview({
   student,
   isSelf,
+  extraTabs = [],
 }: {
   student: StudentDetail;
   isSelf: boolean;
+  /** More tabs after the student's own: the student's cabinet adds invitations. */
+  extraTabs?: Tab[];
 }) {
   const can = (action: StudentDetail["allowed_actions"][number]) =>
     allows(student.allowed_actions, action);
   const showGuardians =
     isSelf || student.guardians.length > 0 || can("student.manage_guardians");
+  const inviteGuardian = can("student.invite_guardian");
+
+  const tabs: Tab[] = [
+    {
+      id: "tutors",
+      label: isSelf ? "Репетиторы" : "Занятия",
+      content: <TutoringsCard student={student} isSelf={isSelf} />,
+    },
+  ];
+  if (showGuardians || inviteGuardian) {
+    tabs.push({
+      id: "parents",
+      label: "Родители",
+      badge: <TabCount value={student.guardians.length} />,
+      content: (
+        <>
+          {showGuardians ? (
+            <GuardiansCard student={student} isSelf={isSelf} />
+          ) : null}
+          {inviteGuardian ? (
+            <InviteGuardianCard student={student} isSelf={isSelf} />
+          ) : null}
+        </>
+      ),
+    });
+  }
+  if (can("student.edit") && !student.has_account) {
+    tabs.push({
+      id: "profile",
+      label: "Профиль",
+      content: <EditStudentCard student={student} />,
+    });
+  }
 
   return (
     <>
@@ -40,16 +77,7 @@ export function StudentOverview({
           </Link>
         </Button>
       ) : null}
-      <TutoringsCard student={student} isSelf={isSelf} />
-      {showGuardians ? (
-        <GuardiansCard student={student} isSelf={isSelf} />
-      ) : null}
-      {can("student.invite_guardian") ? (
-        <InviteGuardianCard student={student} isSelf={isSelf} />
-      ) : null}
-      {can("student.edit") && !student.has_account ? (
-        <EditStudentCard student={student} />
-      ) : null}
+      <Tabs label={student.full_name} tabs={[...tabs, ...extraTabs]} />
     </>
   );
 }

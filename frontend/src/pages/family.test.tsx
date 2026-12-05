@@ -61,7 +61,7 @@ describe("family and invitations", () => {
         },
       },
     });
-    const { user } = renderApp("/app/tutor");
+    const { user } = renderApp("/app/tutor?tab=invite");
 
     const card = (
       await screen.findByRole("heading", { name: "Пригласить ученика" })
@@ -217,7 +217,7 @@ describe("family and invitations", () => {
         return { status: 204 };
       },
     });
-    const { user } = renderApp("/app/student");
+    const { user } = renderApp("/app/student?tab=parents");
 
     expect(await screen.findByText("ждёт согласия")).toBeInTheDocument();
     expect(
@@ -232,6 +232,50 @@ describe("family and invitations", () => {
     ).toBe(true);
   });
 
+  it("a student invites a parent without picking rights", async () => {
+    const { calls } = mockApi({
+      "GET /api/me": {
+        body: makeMe({
+          id: "user-2",
+          roles: ["student"],
+          tutor: null,
+          student: { id: "student-1", birth_date: "2000-01-15" },
+        }),
+      },
+      "GET /api/students/student-1": { body: student() },
+      "GET /api/invitations": { body: [] },
+      "POST /api/invitations": {
+        status: 201,
+        body: {
+          id: "invitation-1",
+          kind: "guardian",
+          url: "http://localhost:5173/invite/xyz",
+          expires_at: "2026-12-12T00:00:00Z",
+        },
+      },
+    });
+    const { user } = renderApp("/app/student?tab=parents");
+
+    await screen.findByRole("heading", { name: "Пригласить родителя" });
+    // The parent gets the full view; the student narrows it later with «Права».
+    expect(screen.queryByText("Что видит родитель")).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Создать приглашение" }),
+    );
+
+    await screen.findByText("Ссылка для родителя");
+    expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({
+      kind: "guardian",
+      student_id: "student-1",
+      permissions: {
+        schedule: true,
+        homework: true,
+        finance: true,
+        feedback: true,
+      },
+    });
+  });
+
   it("a parent adds a child without an account", async () => {
     const { calls } = mockApi({
       "GET /api/me": { body: makeMe({ roles: ["parent"], tutor: null }) },
@@ -244,7 +288,7 @@ describe("family and invitations", () => {
         body: student({ id: "child-2", full_name: "Маша", has_account: false }),
       },
     });
-    const { router, user } = renderApp("/app/parent");
+    const { router, user } = renderApp("/app/parent?tab=add");
 
     await user.type(await screen.findByLabelText("Имя ребёнка"), "Маша");
     await user.click(screen.getByRole("button", { name: "Добавить" }));
@@ -289,7 +333,7 @@ describe("family and invitations", () => {
         }),
       },
     });
-    renderApp("/app/students/child-1");
+    renderApp("/app/students/child-1?tab=parents");
 
     expect(
       await screen.findByText(/Вы единственный родитель с полным доступом/),
