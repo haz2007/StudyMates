@@ -13,7 +13,8 @@ const buttonVariants = cva(
           "bg-brand-500 text-white shadow-sm shadow-brand-600/20 hover:bg-brand-600 hover:shadow-md hover:shadow-brand-600/25",
         outline:
           "border border-ink/15 bg-white text-ink shadow-xs hover:border-brand-300 hover:bg-brand-50 hover:text-brand-600",
-        ghost: "text-ink-muted hover:bg-brand-50 hover:text-ink",
+        ghost:
+          "text-ink-muted hover:bg-brand-50 hover:text-ink aria-[current=page]:bg-brand-50 aria-[current=page]:text-brand-600",
         destructive:
           "bg-red-600 text-white shadow-sm hover:bg-red-700 hover:shadow-md",
         link: "text-brand-500 underline-offset-4 hover:underline active:scale-100",

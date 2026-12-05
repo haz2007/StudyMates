@@ -1,4 +1,4 @@
-import { CalendarDays, LogOut, UserRound } from "lucide-react";
+import { CalendarDays, House, LogOut, UserRound } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router";
 
 import { Logo } from "@/components/Logo";
@@ -25,7 +25,7 @@ export function AppLayout() {
     <div className="min-h-dvh">
       <header className="border-b border-ink/5 bg-white/80 backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <Link to="/app" aria-label="StudyMates, в кабинет">
+          <Link to="/app" aria-label="StudyMates, на главную">
             <Logo className="h-8 w-auto" />
           </Link>
           {roles.length > 0 ? (
@@ -41,6 +41,13 @@ export function AppLayout() {
             </nav>
           ) : null}
           <div className="ml-auto flex items-center gap-1">
+            <Button asChild variant="ghost" size="sm">
+              <NavLink to="/app" end>
+                <House aria-hidden="true" />
+                <span className="hidden sm:inline">Главная</span>
+                <span className="sr-only sm:hidden">Главная</span>
+              </NavLink>
+            </Button>
             <Button asChild variant="ghost" size="sm">
               <NavLink to="/app/schedule" end>
                 <CalendarDays aria-hidden="true" />

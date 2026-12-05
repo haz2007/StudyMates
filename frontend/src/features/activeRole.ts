@@ -2,8 +2,9 @@ import type { Role } from "@/api/types";
 
 /**
  * The active role is part of the URL (/app/tutor, /app/student, /app/parent), so a
- * link always opens the same screen. localStorage only remembers the last one for
- * the next visit to /app. Storage can be unavailable (private mode): never rely on it.
+ * link always opens the same screen. localStorage only remembers the last one, so the
+ * home page (/app) lists its sections first. Storage can be unavailable (private
+ * mode): never rely on it.
  */
 const STORAGE_KEY = "studymates.activeRole";
 export const ROLES: readonly Role[] = ["tutor", "student", "parent"];

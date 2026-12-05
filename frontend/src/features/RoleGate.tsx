@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Navigate } from "react-router";
 
 import { useAddRole } from "@/api/auth";
 import type { Role } from "@/api/types";
@@ -14,7 +13,7 @@ import {
 } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { preferredRole, rememberRole } from "@/features/activeRole";
+import { rememberRole } from "@/features/activeRole";
 import { useCurrentUser } from "@/features/currentUser";
 import { ROLE_LABELS, todayIso } from "@/lib/format";
 
@@ -24,13 +23,6 @@ const ROLE_PITCH: Record<Role, string> = {
   parent:
     "Следите за занятиями детей и управляйте профилем ребёнка без аккаунта.",
 };
-
-/** /app: open the role used last time. */
-export function AppIndex() {
-  const me = useCurrentUser();
-  const role = preferredRole(me.roles);
-  return <Navigate to={role ? `/app/${role}` : "/app/profile"} replace />;
-}
 
 /** Shows the page of a role the user has, or offers to add that role. */
 export function RoleGate({

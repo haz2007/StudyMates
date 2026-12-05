@@ -4,9 +4,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { GUEST, apiError, makeMe, mockApi } from "@/test/api";
 import { renderApp } from "@/test/render";
 
+const EMPTY_CALENDAR = {
+  user_id: "user-1",
+  student_id: null,
+  timezone: "Europe/Moscow",
+  allowed_actions: [],
+  sources: [],
+  places: [],
+  rules: [],
+  subjects: [],
+};
+
 const TUTOR_HOME = {
   "GET /api/tutor/students": { body: [] },
   "GET /api/invitations": { body: [] },
+  "GET /api/schedule": { body: EMPTY_CALENDAR },
 };
 
 describe("authentication", () => {
@@ -68,6 +80,7 @@ describe("authentication", () => {
         },
       },
       "GET /api/invitations": { body: [] },
+      "GET /api/schedule": { body: EMPTY_CALENDAR },
     });
     const { user } = renderApp("/register?role=student");
 
@@ -84,7 +97,9 @@ describe("authentication", () => {
     await user.type(screen.getByLabelText("Дата рождения"), "2008-04-01");
     await user.click(screen.getByRole("button", { name: "Создать аккаунт" }));
 
-    await screen.findByRole("heading", { name: "Кабинет ученика" });
+    await screen.findByRole("heading", {
+      name: "Здравствуйте, Анна Петрова!",
+    });
     const register = calls.find((call) => call.path === "/api/auth/register");
     expect(register?.body).toMatchObject({
       role: "student",
@@ -94,7 +109,7 @@ describe("authentication", () => {
     });
   });
 
-  it("opens the role used last time and switches roles", async () => {
+  it("opens the home page with the role used last time first", async () => {
     localStorage.setItem("studymates.activeRole", "parent");
     mockApi({
       ...TUTOR_HOME,
@@ -103,7 +118,14 @@ describe("authentication", () => {
     });
     const { router, user } = renderApp("/app");
 
-    await screen.findByRole("heading", { name: "Кабинет родителя" });
+    await screen.findByRole("heading", { name: "Здравствуйте, Анна Петрова!" });
+    await screen.findByRole("heading", { name: "На очереди" });
+    expect(
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["На очереди", "Родитель", "Репетитор", "Расписание и профиль"]);
+
     await user.click(screen.getByRole("link", { name: "Репетитор" }));
 
     await screen.findByRole("heading", { name: "Кабинет репетитора" });

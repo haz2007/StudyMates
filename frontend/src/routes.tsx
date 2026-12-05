@@ -1,13 +1,14 @@
 import type { RouteObject } from "react-router";
 
 import { AppLayout } from "@/components/AppLayout";
-import { AppIndex, RoleGate } from "@/features/RoleGate";
+import { RoleGate } from "@/features/RoleGate";
 import { GuestOnly, RequireAuth } from "@/features/session";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { LoginPage } from "@/pages/auth/LoginPage";
 import { LogoutPage } from "@/pages/auth/LogoutPage";
 import { RegisterPage } from "@/pages/auth/RegisterPage";
 import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
+import { DashboardPage } from "@/pages/DashboardPage";
 import { HomePage } from "@/pages/HomePage";
 import { InvitePage } from "@/pages/InvitePage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -39,7 +40,7 @@ export const routes: RouteObject[] = [
       {
         element: <AppLayout />,
         children: [
-          { index: true, element: <AppIndex /> },
+          { index: true, element: <DashboardPage /> },
           {
             path: "tutor",
             element: (
