@@ -281,6 +281,20 @@ class TestIcs:
         assert response.json()["kind"] == "ics_file"
         assert [b["title"] for b in await busy(client)] == ["Семинар"]
 
+    async def test_calendar_lists_its_subjects_once(self, client: AsyncClient) -> None:
+        await register(client, "tutor")
+        await client.post("/api/schedule/sources/template", json=template())
+        content = feed(
+            event("a", MONDAY + timedelta(days=3), 15, "Семинар"),
+            event("b", MONDAY + timedelta(days=4), 15, "Матанализ"),
+        )
+        await client.post("/api/schedule/sources/ics", json={"content": content})
+
+        calendar = (await client.get("/api/schedule")).json()
+
+        # One colour per subject: the template and the file share «Матанализ».
+        assert calendar["subjects"] == ["Матанализ", "Семинар", "Физика"]
+
     async def test_link_or_content_but_not_both(self, client: AsyncClient) -> None:
         await register(client, "tutor")
 

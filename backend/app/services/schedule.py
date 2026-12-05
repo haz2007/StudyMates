@@ -198,9 +198,16 @@ async def calendar_rules(session: AsyncSession, calendar: Calendar) -> Sequence[
     return rows.all()
 
 
-async def get_calendar(
-    session: AsyncSession, actor: User, student_id: UUID | None
-) -> tuple[Calendar, Sequence[ScheduleSource], Sequence[Place], Sequence[SchedulingRule]]:
+@dataclass(frozen=True)
+class CalendarView:
+    calendar: Calendar
+    sources: Sequence[ScheduleSource]
+    places: Sequence[Place]
+    rules: Sequence[SchedulingRule]
+    subjects: Sequence[str]
+
+
+async def get_calendar(session: AsyncSession, actor: User, student_id: UUID | None) -> CalendarView:
     calendar = await calendar_for(session, actor, student_id, Action.CALENDAR_VIEW)
     sources = await session.scalars(
         select(ScheduleSource)
@@ -211,7 +218,20 @@ async def get_calendar(
     places = await session.scalars(
         select(Place).where(calendar.where(Place)).order_by(Place.created_at)
     )
-    return calendar, sources.all(), places.all(), await calendar_rules(session, calendar)
+    subjects = await session.scalars(
+        select(BusyBlock.title)
+        .distinct()
+        .join(ScheduleSource, BusyBlock.source_id == ScheduleSource.id)
+        .where(calendar.where(ScheduleSource), BusyBlock.title != "")
+        .order_by(BusyBlock.title)
+    )
+    return CalendarView(
+        calendar,
+        sources.all(),
+        places.all(),
+        await calendar_rules(session, calendar),
+        subjects.all(),
+    )
 
 
 async def list_busy(

@@ -218,6 +218,9 @@ class CalendarOut(BaseModel):
     sources: list[SourceOut]
     places: list[PlaceOut]
     rules: list[RuleIn] = Field(description="Scheduling rules, in the editor's order")
+    subjects: list[str] = Field(
+        description="Titles of the busy blocks, A to Z: one colour each in the calendar"
+    )
 
 
 class BusyBlockOut(BaseModel):

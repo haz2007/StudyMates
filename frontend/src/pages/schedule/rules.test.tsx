@@ -30,6 +30,7 @@ function calendar(overrides: Partial<CalendarOut> = {}): CalendarOut {
     sources: [],
     places: [],
     rules: [BUFFER],
+    subjects: ["Матанализ"],
     ...overrides,
   };
 }

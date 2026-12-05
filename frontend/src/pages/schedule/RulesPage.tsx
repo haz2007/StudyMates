@@ -215,9 +215,8 @@ function RulesEditor({
         <CardHeader>
           <CardTitle>Свободное время</CardTitle>
           <CardDescription>
-            Зелёным — когда можно провести занятие, серым — закрыто правилом,
-            оранжевым — нарушает пожелание. Нажмите на время в календаре, чтобы
-            узнать, почему туда нельзя.
+            Когда можно провести занятие с учётом пар и правил. Нажмите на время
+            в календаре, чтобы узнать, почему туда можно или нельзя.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -276,6 +275,7 @@ function RulesEditor({
           <Suspense fallback={<Loading label="Загружаем календарь…" />}>
             <AvailabilityCalendar
               result={availability.data}
+              subjects={calendar.subjects}
               partnerName={partnerName}
               onRange={(next) =>
                 setRange((current) =>

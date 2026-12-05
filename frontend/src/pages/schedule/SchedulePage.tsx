@@ -59,7 +59,7 @@ export function SchedulePage() {
     );
   }
 
-  const { sources, places, allowed_actions } = calendar.data;
+  const { sources, places, subjects, allowed_actions } = calendar.data;
   const canManage = allows(allowed_actions, "calendar.manage");
   const title = student.data
     ? `Расписание: ${student.data.full_name}`
@@ -91,7 +91,7 @@ export function SchedulePage() {
           <Suspense fallback={<Loading label="Загружаем календарь…" />}>
             <BusyCalendar
               studentId={studentId}
-              sources={sources}
+              subjects={subjects}
               places={places}
             />
           </Suspense>

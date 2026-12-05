@@ -408,7 +408,7 @@ export interface paths {
         };
         /**
          * Get Calendar
-         * @description Sources, places and what the current user may do with this calendar.
+         * @description Sources, places, rules and what the current user may do with this calendar.
          */
         get: operations["get_calendar_api_schedule_get"];
         put?: never;
@@ -863,6 +863,11 @@ export interface components {
              * @description Scheduling rules, in the editor's order
              */
             rules: (components["schemas"]["WorkingHoursRule"] | components["schemas"]["DaysOffRule"] | components["schemas"]["BufferRule"] | components["schemas"]["TravelRule"] | components["schemas"]["OnlineOnlyRule"] | components["schemas"]["DailyLimitRule"] | components["schemas"]["MinBreakRule"])[];
+            /**
+             * Subjects
+             * @description Titles of the busy blocks, A to Z: one colour each in the calendar
+             */
+            subjects: string[];
         };
         /** ChildItem */
         ChildItem: {

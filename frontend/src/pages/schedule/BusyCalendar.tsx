@@ -5,32 +5,44 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import { useMemo, useState } from "react";
 
 import { useBusy, type BusyRange, type CalendarOwner } from "@/api/schedule";
-import type { PlaceOut, SourceOut } from "@/api/types";
+import type { PlaceOut } from "@/api/types";
 import { QueryError } from "@/components/states";
+import {
+  classColors,
+  NEUTRAL,
+  subjectColors,
+  tint,
+} from "@/lib/calendarColors";
 import { browserTimeZone } from "@/lib/format";
 
-// One colour per source, in the order the sources were added.
-const SOURCE_COLORS = ["#0e7c6b", "#ff7a59", "#3b6fd4", "#9b51b5", "#c28a00"];
+import { CalendarLegend } from "./CalendarLegend";
+
+const LEGEND = [
+  { label: "Очно", style: { backgroundColor: NEUTRAL } },
+  {
+    label: "Онлайн",
+    style: {
+      backgroundColor: tint(NEUTRAL),
+      borderColor: NEUTRAL,
+      borderStyle: "dashed",
+    },
+  },
+];
 
 export function BusyCalendar({
   studentId,
-  sources,
+  subjects,
   places,
 }: {
   studentId: CalendarOwner;
-  sources: SourceOut[];
+  subjects: string[];
   places: PlaceOut[];
 }) {
   const [range, setRange] = useState<BusyRange | null>(null);
   const busy = useBusy(studentId, range);
 
   const events = useMemo(() => {
-    const color = new Map(
-      sources.map((source, index) => [
-        source.id,
-        SOURCE_COLORS[index % SOURCE_COLORS.length],
-      ]),
-    );
+    const colorOf = subjectColors(subjects);
     const placeName = new Map(places.map((place) => [place.id, place.name]));
     return (busy.data ?? []).map((block) => {
       const where = [
@@ -43,11 +55,11 @@ export function BusyCalendar({
         title: block.title || "Занято",
         start: block.starts_at,
         end: block.ends_at,
-        color: color.get(block.source_id),
+        ...classColors(colorOf(block.title), block.online),
         extendedProps: { where: where.join(" · ") },
       };
     });
-  }, [busy.data, sources, places]);
+  }, [busy.data, subjects, places]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -82,6 +94,10 @@ export function BusyCalendar({
               : next,
           );
         }}
+      />
+      <CalendarLegend
+        note="У каждого предмета свой цвет, прошедшие пары бледнее."
+        items={LEGEND}
       />
       <p className="text-xs text-ink-muted">
         Время показано в часовом поясе {browserTimeZone()}.

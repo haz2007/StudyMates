@@ -57,6 +57,7 @@ function calendar(overrides: Partial<CalendarOut> = {}): CalendarOut {
     sources: [source()],
     places: [{ id: "place-1", name: "Главный корпус", address: null }],
     rules: [],
+    subjects: ["Английский", "Матанализ"],
     ...overrides,
   };
 }
@@ -116,7 +117,15 @@ describe("schedule", () => {
     expect(await screen.findByText("Матанализ")).toBeInTheDocument();
     // Where a class is: an online one shows as such, not as its meeting link.
     expect(screen.getByTitle("Матанализ — ауд. 512")).toBeInTheDocument();
-    expect(screen.getByTitle("Английский — Онлайн")).toBeInTheDocument();
+    const online = screen.getByTitle("Английский — Онлайн");
+    // Each subject has its own colour; an online class is drawn hollow.
+    expect(online).toHaveClass("sm-online");
+    expect(screen.getByTitle("Матанализ — ауд. 512")).not.toHaveClass(
+      "sm-online",
+    );
+    expect(online.style.borderColor).not.toBe(
+      screen.getByTitle("Матанализ — ауд. 512").style.borderColor,
+    );
     expect(screen.getByText(/добавлено 12/)).toBeInTheDocument();
     expect(screen.getByText("calendar.example")).toBeInTheDocument();
     expect(

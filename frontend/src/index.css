@@ -57,3 +57,48 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/* Schedule colours (src/lib/calendarColors.ts). An online class is hollow, with a dashed edge. */
+.fc .fc-timegrid-event.sm-online {
+  border-style: dashed;
+  border-width: 1.5px;
+}
+
+.fc .fc-daygrid-dot-event.sm-online .fc-daygrid-event-dot {
+  border-width: 2px;
+  width: 4px;
+  height: 4px;
+}
+
+/* Past classes step back. */
+.fc .fc-timegrid-event.fc-event-past,
+.fc .fc-daygrid-event.fc-event-past {
+  opacity: 0.55;
+}
+
+/* Background washes fill the slot edge to edge. */
+.fc .fc-event.fc-bg-event {
+  border-radius: 0;
+  padding: 0;
+}
+
+/* Time closed by a rule: stripes, unlike busy blocks and time that has passed. */
+.sm-hatch,
+.fc .fc-bg-event.sm-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.6) 0 3px,
+    transparent 3px 8px
+  );
+}
+
+.fc .fc-bg-event.sm-hatch {
+  opacity: 0.45;
+}
+
+/* The time being checked stands above the blocks around it. */
+.fc .fc-timegrid-event.sm-picked {
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 4px var(--color-ink);
+}

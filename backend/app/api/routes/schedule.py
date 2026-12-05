@@ -42,16 +42,18 @@ def _source_out(source: ScheduleSource, calendar: Calendar, user: User) -> Sourc
 async def get_calendar(
     user: CurrentUser, session: SessionDep, student_id: StudentQuery = None
 ) -> CalendarOut:
-    """Sources, places and what the current user may do with this calendar."""
-    calendar, sources, places, rules = await schedule.get_calendar(session, user, student_id)
+    """Sources, places, rules and what the current user may do with this calendar."""
+    view = await schedule.get_calendar(session, user, student_id)
+    calendar = view.calendar
     return CalendarOut(
         user_id=calendar.user_id,
         student_id=calendar.student_id,
         timezone=calendar.timezone,
         allowed_actions=calendar.allowed_actions(user.id),
-        sources=[_source_out(source, calendar, user) for source in sources],
-        places=[PlaceOut.of(place) for place in places],
-        rules=[rule_of(rule) for rule in rules],
+        sources=[_source_out(source, calendar, user) for source in view.sources],
+        places=[PlaceOut.of(place) for place in view.places],
+        rules=[rule_of(rule) for rule in view.rules],
+        subjects=list(view.subjects),
     )
 
 
