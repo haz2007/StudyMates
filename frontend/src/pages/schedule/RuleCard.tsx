@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from "lucide-react";
+import { Copy, Plus, Trash2, X } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { PlaceOut } from "@/api/types";
@@ -7,8 +7,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import {
+  addWindow,
   CLASS_FILTER_HINT,
   CLASS_FILTERS,
+  closeDay,
+  copyDay,
+  type DayWindow,
+  MAX_DAY_WINDOWS,
+  openDay,
   RULE_HINTS,
   RULE_LABELS,
   type RuleDraft,
@@ -110,6 +116,123 @@ function MinutesField({
   );
 }
 
+type WorkingHoursDraft = Extract<RuleDraft, { kind: "working_hours" }>;
+
+/** The week, a row a day: a day is ticked when lessons are possible, with its hours. */
+function WorkingHoursFields({
+  rule,
+  disabled,
+  onChange,
+}: {
+  rule: WorkingHoursDraft;
+  disabled: boolean;
+  onChange: Change;
+}) {
+  const set = (windows: DayWindow[]) => onChange({ ...rule, windows });
+  const workingDays = new Set(rule.windows.map((window) => window.weekday));
+  return (
+    <div className="flex flex-col divide-y divide-ink/5">
+      {WEEKDAYS.map((day, weekday) => {
+        const windows = rule.windows
+          .map((window, index) => ({ window, index }))
+          .filter(({ window }) => window.weekday === weekday);
+        const setWindow = (index: number, changes: Partial<DayWindow>) =>
+          set(
+            rule.windows.map((item, i) =>
+              i === index ? { ...item, ...changes } : item,
+            ),
+          );
+        return (
+          <div
+            key={day}
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2"
+          >
+            <Checkbox
+              className="w-36 font-semibold"
+              label={day}
+              checked={windows.length > 0}
+              onChange={(event) =>
+                set(
+                  event.target.checked
+                    ? openDay(rule.windows, weekday)
+                    : closeDay(rule.windows, weekday),
+                )
+              }
+            />
+            {windows.length === 0 ? (
+              <span className="text-sm text-ink-muted">Нет занятий</span>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                {windows.map(({ window, index }, n) => {
+                  const which = n === 0 ? "" : ` (окно ${n + 1})`;
+                  return (
+                    <div key={index} className="flex items-center gap-1">
+                      <Input
+                        type="time"
+                        aria-label={`${day}: с${which}`}
+                        className="h-9 w-28"
+                        value={window.start}
+                        onChange={(event) =>
+                          setWindow(index, { start: event.target.value })
+                        }
+                      />
+                      <span aria-hidden="true">–</span>
+                      <Input
+                        type="time"
+                        aria-label={`${day}: до${which}`}
+                        className="h-9 w-28"
+                        value={window.end}
+                        onChange={(event) =>
+                          setWindow(index, { end: event.target.value })
+                        }
+                      />
+                      {disabled || n === 0 ? null : (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`${day}: убрать окно ${n + 1}`}
+                          title="Убрать окно"
+                          onClick={() =>
+                            set(rule.windows.filter((_, i) => i !== index))
+                          }
+                        >
+                          <X aria-hidden="true" />
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+                {disabled || windows.length >= MAX_DAY_WINDOWS ? null : (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`${day}: ещё окно`}
+                    title="Ещё окно в этот день, например после перерыва"
+                    onClick={() => set(addWindow(rule.windows, weekday))}
+                  >
+                    <Plus aria-hidden="true" />
+                  </Button>
+                )}
+                {disabled || workingDays.size < 2 ? null : (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`${day}: такие же часы в остальные дни`}
+                    title="Такие же часы во все отмеченные дни"
+                    onClick={() => set(copyDay(rule.windows, weekday))}
+                  >
+                    <Copy aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function RuleFields({
   rule,
   places,
@@ -124,90 +247,11 @@ function RuleFields({
   switch (rule.kind) {
     case "working_hours":
       return (
-        <div className="flex flex-col gap-2">
-          {rule.windows.map((window, index) => {
-            const setWindow = (changes: Partial<typeof window>) =>
-              onChange({
-                ...rule,
-                windows: rule.windows.map((item, i) =>
-                  i === index ? { ...item, ...changes } : item,
-                ),
-              });
-            return (
-              <Row
-                key={index}
-                disabled={disabled}
-                label={`Удалить окно ${index + 1}`}
-                onRemove={() =>
-                  onChange({
-                    ...rule,
-                    windows: rule.windows.filter((_, i) => i !== index),
-                  })
-                }
-              >
-                <Field label="День">
-                  <Select
-                    className="w-40"
-                    value={window.weekday}
-                    onChange={(event) =>
-                      setWindow({ weekday: Number(event.target.value) })
-                    }
-                  >
-                    {WEEKDAYS.map((day, weekday) => (
-                      <option key={day} value={weekday}>
-                        {day}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field label="С">
-                  <Input
-                    type="time"
-                    className="w-32"
-                    value={window.start}
-                    onChange={(event) =>
-                      setWindow({ start: event.target.value })
-                    }
-                  />
-                </Field>
-                <Field label="До">
-                  <Input
-                    type="time"
-                    className="w-32"
-                    value={window.end}
-                    onChange={(event) => setWindow({ end: event.target.value })}
-                  />
-                </Field>
-              </Row>
-            );
-          })}
-          {disabled ? null : (
-            <Button
-              variant="outline"
-              size="sm"
-              className="self-start"
-              onClick={() =>
-                onChange({
-                  ...rule,
-                  windows: [
-                    ...rule.windows,
-                    {
-                      weekday: Math.min(
-                        (rule.windows.at(-1)?.weekday ?? -1) + 1,
-                        6,
-                      ),
-                      start: "10:00",
-                      end: "20:00",
-                    },
-                  ],
-                })
-              }
-            >
-              <Plus aria-hidden="true" />
-              Добавить окно
-            </Button>
-          )}
-        </div>
+        <WorkingHoursFields
+          rule={rule}
+          disabled={disabled}
+          onChange={onChange}
+        />
       );
     case "days_off": {
       const dates = rule.dates ?? [];

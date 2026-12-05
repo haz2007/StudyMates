@@ -148,6 +148,51 @@ describe("rules and free time", () => {
     });
   });
 
+  it("working hours cover the whole week, a row a day", async () => {
+    const { calls } = mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/schedule": { body: calendar({ rules: [] }) },
+      "GET /api/tutor/students": { body: [] },
+      "POST /api/schedule/availability": { body: availability() },
+    });
+    const { user } = renderApp("/app/schedule/rules");
+
+    await user.selectOptions(
+      await screen.findByLabelText("Добавить правило"),
+      "working_hours",
+    );
+    const rule = within(
+      screen.getByRole("listitem", { name: "1. Рабочие часы" }),
+    );
+    // Weekdays are ticked, the weekend is there to tick.
+    expect(rule.getByRole("checkbox", { name: "Пятница" })).toBeChecked();
+    expect(rule.getByRole("checkbox", { name: "Суббота" })).not.toBeChecked();
+    expect(rule.getAllByText("Нет занятий")).toHaveLength(2);
+
+    await user.click(rule.getByRole("checkbox", { name: "Суббота" }));
+    await user.clear(rule.getByLabelText("Суббота: до"));
+    await user.type(rule.getByLabelText("Суббота: до"), "14:00");
+    await user.click(rule.getByRole("button", { name: "Суббота: ещё окно" }));
+    await user.click(rule.getByRole("checkbox", { name: "Понедельник" }));
+
+    await waitFor(() =>
+      expect(previews(calls).at(-1)?.rules).toEqual([
+        expect.objectContaining({
+          kind: "working_hours",
+          windows: [
+            ...[1, 2, 3, 4].map((weekday) => ({
+              weekday,
+              start: "10:00",
+              end: "20:00",
+            })),
+            { weekday: 5, start: "10:00", end: "14:00" },
+            { weekday: 5, start: "15:00", end: "17:00" },
+          ],
+        }),
+      ]),
+    );
+  });
+
   it("does not preview or save a broken rule", async () => {
     const { calls } = mockApi({
       "GET /api/me": { body: makeMe() },

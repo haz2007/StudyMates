@@ -34,7 +34,7 @@ export const RULE_LABELS: Record<RuleKind, string> = {
 
 export const RULE_HINTS: Record<RuleKind, string> = {
   working_hours:
-    "Занятия только в эти часы. День без окон считается нерабочим.",
+    "Отметьте дни, когда можно заниматься, и часы. В неотмеченные дни занятий нет. В день можно несколько окон, например с перерывом; «до 00:00» — до полуночи.",
   days_off: "Дни недели и даты без занятий: отпуск, праздники.",
   buffer:
     "Сколько нужно после пары или другого дела, чтобы освободиться и передохнуть. Для каждого места — своё время.",
@@ -82,6 +82,77 @@ export function newRule(kind: RuleKind): RuleDraft {
     case "min_break":
       return { ...common, kind, minutes: 15 };
   }
+}
+
+export type DayWindow = Extract<
+  RuleIn,
+  { kind: "working_hours" }
+>["windows"][number];
+
+/** Windows a day can have; the API takes 21 a week. */
+export const MAX_DAY_WINDOWS = 3;
+
+const DEFAULT_HOURS = { start: "10:00", end: "20:00" };
+
+/** Windows by day, Monday first; windows of one day keep their order. */
+function byDay(windows: DayWindow[]): DayWindow[] {
+  return [...windows].sort((a, b) => a.weekday - b.weekday);
+}
+
+function workingDays(windows: DayWindow[]): number[] {
+  return [...new Set(windows.map((window) => window.weekday))].sort(
+    (a, b) => a - b,
+  );
+}
+
+function hoursOf(windows: DayWindow[], weekday: number) {
+  return windows
+    .filter((window) => window.weekday === weekday)
+    .map(({ start, end }) => ({ start, end }));
+}
+
+/** Opens a day with the hours of the nearest working day before it, or 10–20. */
+export function openDay(windows: DayWindow[], weekday: number): DayWindow[] {
+  const days = workingDays(windows);
+  const source =
+    days.filter((day) => day < weekday).at(-1) ??
+    days.find((day) => day > weekday);
+  const hours =
+    source === undefined ? [DEFAULT_HOURS] : hoursOf(windows, source);
+  return byDay([...windows, ...hours.map((h) => ({ weekday, ...h }))]);
+}
+
+export function closeDay(windows: DayWindow[], weekday: number): DayWindow[] {
+  return windows.filter((window) => window.weekday !== weekday);
+}
+
+/** One more window in a day: from an hour after the last one ends, for two hours. */
+export function addWindow(windows: DayWindow[], weekday: number): DayWindow[] {
+  const last = windows.filter((window) => window.weekday === weekday).at(-1);
+  const hours = last ? hoursAfter(last.end) : DEFAULT_HOURS;
+  return byDay([...windows, { weekday, ...hours }]);
+}
+
+const DAY = 24 * 60;
+
+function hoursAfter(end: string): { start: string; end: string } {
+  const [hours = 0, minutes = 0] = end.split(":").map(Number);
+  const start = (hours * 60 + minutes || DAY) + 60;
+  if (start >= DAY) return { start: "08:00", end: "10:00" };
+  return { start: clock(start), end: clock(Math.min(start + 120, DAY)) };
+}
+
+function clock(minutes: number): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;
+}
+
+/** The hours of one day on every working day. */
+export function copyDay(windows: DayWindow[], weekday: number): DayWindow[] {
+  const hours = hoursOf(windows, weekday);
+  return workingDays(windows).flatMap((day) =>
+    hours.map((h) => ({ weekday: day, ...h })),
+  );
 }
 
 /** Saved rules → editor drafts; times as "HH:MM" for <input type="time">. */
