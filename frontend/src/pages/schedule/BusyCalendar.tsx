@@ -81,6 +81,8 @@ export function BusyCalendar({
         slotMaxTime="23:00:00"
         height="auto"
         nowIndicator
+        // Classes at the same time stand side by side instead of piling up.
+        slotEventOverlap={false}
         events={events}
         eventDidMount={({ el, event }) => {
           const where = event.extendedProps.where as string;

@@ -96,9 +96,8 @@
   opacity: 0.45;
 }
 
-/* The time being checked stands above the blocks around it. */
-.fc .fc-timegrid-event.sm-picked {
-  box-shadow:
-    0 0 0 2px #ffffff,
-    0 0 0 4px var(--color-ink);
+/* The time being checked: a strong wash with an outline, across the day column. */
+.fc .fc-bg-event.sm-picked {
+  opacity: 0.55;
+  box-shadow: inset 0 0 0 2px var(--color-ink);
 }

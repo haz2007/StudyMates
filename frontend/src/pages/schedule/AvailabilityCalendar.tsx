@@ -16,8 +16,16 @@ import {
   WRONG,
 } from "@/lib/calendarColors";
 import { reasonText } from "@/lib/rules";
+import { shadeWeek, type Shade } from "@/lib/shades";
 
 import { CalendarLegend, type LegendItem } from "./CalendarLegend";
+
+const SHADES: Record<Shade, { color: string; classNames?: string[] }> = {
+  free: { color: FREE },
+  closed: { color: CLOSED, classNames: ["sm-hatch"] },
+  soft: { color: SOFT },
+  past: { color: PAST },
+};
 
 /** Background washes at the strength FullCalendar paints them (30%). */
 const wash = (color: string) => ({ backgroundColor: `${color}4d` });
@@ -54,57 +62,59 @@ export function AvailabilityCalendar({
   const events = useMemo(() => {
     if (!result) return [];
     const colorOf = subjectColors(subjects);
-    const free = result.free.map((interval, index) => ({
-      id: `free-${index}`,
-      start: interval.start,
-      end: interval.end,
+    // One shade per stretch of time: zones that cover each other do not pile up.
+    const shades = shadeWeek(result).map((segment, index) => ({
+      id: `shade-${index}`,
+      start: segment.start,
+      end: segment.end,
       display: "background",
-      color: FREE,
-      extendedProps: { tip: "Свободно" },
+      ...SHADES[segment.shade],
+      extendedProps: {
+        tip:
+          segment.shade === "free"
+            ? "Свободно"
+            : segment.reasons
+                .map((reason) => reasonText(reason, partnerName))
+                .join("\n"),
+      },
     }));
-    const zones = result.zones.map((zone, index) => {
-      const { reason } = zone;
-      const tip = reasonText(reason, partnerName);
-      const base = {
-        id: `zone-${index}`,
-        start: zone.start,
-        end: zone.end,
-        extendedProps: { tip },
-      };
-      if (reason.kind === "busy" || reason.kind === "lesson") {
+    const blocks = result.zones
+      .filter(
+        ({ reason }) => reason.kind === "busy" || reason.kind === "lesson",
+      )
+      .map((zone, index) => {
+        const { reason } = zone;
         const partner = reason.side === "partner";
         const name = reason.title || "Занято";
         return {
-          ...base,
+          id: `block-${index}`,
           title: partner ? `${partnerName}: ${name}` : name,
+          start: zone.start,
+          end: zone.end,
           color: partner ? NEUTRAL : colorOf(reason.title),
+          extendedProps: { tip: reasonText(reason, partnerName) },
         };
-      }
-      if (reason.kind === "past")
-        return { ...base, display: "background", color: PAST };
-      return reason.hard
-        ? {
-            ...base,
-            display: "background",
-            color: CLOSED,
-            classNames: ["sm-hatch"],
-          }
-        : { ...base, display: "background", color: SOFT };
-    });
+      });
+    // The time being checked is outlined across the whole day column, not squeezed
+    // in next to a class.
     const picked = result.explanation
       ? [
           {
             id: "picked",
-            title: result.explanation.available ? "Можно" : "Нельзя",
             start: result.explanation.start,
             end: result.explanation.end,
+            display: "background",
             color: result.explanation.available ? FREE : WRONG,
             classNames: ["sm-picked"],
-            extendedProps: { tip: "Проверяемое время" },
+            extendedProps: {
+              tip: result.explanation.available
+                ? "Проверяемое время: можно"
+                : "Проверяемое время: нельзя",
+            },
           },
         ]
       : [];
-    return [...free, ...zones, ...picked];
+    return [...shades, ...blocks, ...picked];
   }, [result, subjects, partnerName]);
 
   const legend = partnerName
@@ -130,6 +140,7 @@ export function AvailabilityCalendar({
         slotMaxTime="24:00:00"
         height="auto"
         nowIndicator
+        slotEventOverlap={false}
         events={events}
         eventDidMount={({ el, event }) => {
           el.title = event.extendedProps.tip as string;
