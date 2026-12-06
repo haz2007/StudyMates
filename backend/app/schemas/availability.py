@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.domain.intervals import Interval
 from app.domain.rules import LessonFormat, Reason, Side, Zone, ZoneKind
@@ -31,6 +31,12 @@ class _Range(BaseModel):
     explain_at: datetime | None = Field(
         default=None, description="Also explain a lesson starting at this moment"
     )
+
+    @field_validator("step_minutes", mode="before")
+    @classmethod
+    def _step_from_query(cls, value: object) -> object:
+        # In a query string the step arrives as text, "30": a Literal does not convert it.
+        return int(value) if isinstance(value, str) and value.isdigit() else value
 
     @model_validator(mode="after")
     def check(self) -> Self:

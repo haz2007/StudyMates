@@ -2,6 +2,7 @@ import { CalendarDays } from "lucide-react";
 import { Link } from "react-router";
 
 import type { StudentDetail } from "@/api/types";
+import { LessonsCard } from "@/components/LessonsCard";
 import { Button } from "@/components/ui/button";
 import { TabCount, Tabs, type Tab } from "@/components/ui/tabs";
 import { allows } from "@/lib/permissions";
@@ -34,10 +35,22 @@ export function StudentOverview({
   const tabs: Tab[] = [
     {
       id: "tutors",
-      label: isSelf ? "Репетиторы" : "Занятия",
+      label: "Репетиторы",
       content: <TutoringsCard student={student} isSelf={isSelf} />,
     },
   ];
+  if (can("student.schedule")) {
+    tabs.push({
+      id: "lessons",
+      label: "Занятия",
+      content: (
+        <LessonsCard
+          studentId={student.id}
+          emptyHint="Занятий пока нет. Записаться можно на вкладке «Репетиторы»."
+        />
+      ),
+    });
+  }
   if (showGuardians || inviteGuardian) {
     tabs.push({
       id: "parents",

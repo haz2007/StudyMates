@@ -1,0 +1,178 @@
+import { useState } from "react";
+import { Link } from "react-router";
+
+import { useCancelLesson, useConfirmLesson, useLessons } from "@/api/lessons";
+import {
+  EmptyState,
+  FormError,
+  Loading,
+  QueryError,
+} from "@/components/states";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { useCurrentUser } from "@/features/currentUser";
+import { LESSON_STATUS, lessonWhen } from "@/lib/lessons";
+import { plural } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+const DAY = 24 * 60 * 60 * 1000;
+const AHEAD_DAYS = 90;
+
+/**
+ * Lessons from yesterday to three months ahead: yours, or one student's. Requests can be
+ * confirmed or declined by the tutor; either side moves or cancels a lesson.
+ */
+export function LessonsCard({
+  studentId,
+  emptyHint = "Занятий пока нет.",
+}: {
+  studentId?: string;
+  emptyHint?: string;
+}) {
+  const me = useCurrentUser();
+  const [range] = useState(() => ({
+    start: new Date(Date.now() - DAY).toISOString(),
+    end: new Date(Date.now() + AHEAD_DAYS * DAY).toISOString(),
+  }));
+  const lessons = useLessons(range, studentId);
+  const confirm = useConfirmLesson();
+  const cancel = useCancelLesson();
+  const [cancelling, setCancelling] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+
+  const items = lessons.data ?? [];
+  const requests = items.filter((lesson) =>
+    lesson.allowed_actions.includes("lesson.confirm"),
+  ).length;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Занятия</CardTitle>
+        <CardDescription>
+          {requests > 0
+            ? `${requests} ${plural(requests, ["заявка ждёт", "заявки ждут", "заявок ждут"])} вашего подтверждения.`
+            : "Ближайшие три месяца."}
+        </CardDescription>
+      </CardHeader>
+      <FormError error={confirm.error ?? cancel.error} />
+      {lessons.isPending ? (
+        <Loading />
+      ) : lessons.error ? (
+        <QueryError
+          error={lessons.error}
+          onRetry={() => void lessons.refetch()}
+        />
+      ) : items.length === 0 ? (
+        <EmptyState>{emptyHint}</EmptyState>
+      ) : (
+        <ul
+          aria-label="Занятия"
+          className="flex flex-col divide-y divide-ink/5"
+        >
+          {items.map((lesson) => {
+            const status = LESSON_STATUS[lesson.status];
+            const withWhom =
+              lesson.tutor_id === me.id
+                ? lesson.student_name
+                : lesson.tutor_name;
+            const canBook = lesson.allowed_actions.includes("lesson.book");
+            const canConfirm =
+              lesson.allowed_actions.includes("lesson.confirm");
+            return (
+              <li
+                key={lesson.id}
+                className={cn(
+                  "flex flex-col gap-2 py-3 first:pt-0 last:pb-0",
+                  lesson.status === "cancelled" && "opacity-60",
+                )}
+              >
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-bold first-letter:uppercase">
+                    {lessonWhen(lesson)}
+                  </span>
+                  <Badge tone={status.tone}>{status.label}</Badge>
+                  {lesson.late_cancellation ? (
+                    <Badge tone="danger">поздняя отмена</Badge>
+                  ) : null}
+                </div>
+                <span className="text-sm text-ink-muted">
+                  {lesson.subject} · {withWhom}
+                  {lesson.cancel_reason ? ` · «${lesson.cancel_reason}»` : ""}
+                </span>
+                {!canBook ? null : cancelling === lesson.id ? (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <Field label="Причина" hint="Можно не писать">
+                      <Input
+                        maxLength={300}
+                        value={reason}
+                        onChange={(event) => setReason(event.target.value)}
+                      />
+                    </Field>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      disabled={cancel.isPending}
+                      onClick={() =>
+                        cancel.mutate(
+                          { id: lesson.id, reason: reason.trim() },
+                          { onSuccess: () => setCancelling(null) },
+                        )
+                      }
+                    >
+                      {canConfirm ? "Да, отклонить" : "Да, отменить"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCancelling(null)}
+                    >
+                      Не отменять
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {canConfirm ? (
+                      <Button
+                        size="sm"
+                        disabled={confirm.isPending}
+                        onClick={() => confirm.mutate(lesson.id)}
+                      >
+                        Подтвердить
+                      </Button>
+                    ) : null}
+                    <Button asChild size="sm" variant="outline">
+                      <Link
+                        to={`/app/lessons/book/${lesson.tutoring_id}?student=${lesson.student_id}&reschedule=${lesson.id}`}
+                      >
+                        Перенести
+                      </Link>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setReason("");
+                        setCancelling(lesson.id);
+                      }}
+                    >
+                      {canConfirm ? "Отклонить" : "Отменить"}
+                    </Button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}

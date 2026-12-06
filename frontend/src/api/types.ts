@@ -13,6 +13,7 @@ export type GuardianOut = Schemas["GuardianOut"];
 export type ChildItem = Schemas["ChildItem"];
 export type TutorStudentItem = Schemas["TutorStudentItem"];
 export type InvitationOut = Schemas["InvitationOut"];
+export type LessonOut = Schemas["LessonOut"];
 export type InvitationPreview = Schemas["InvitationPreview"];
 export type InvitationCreated = Schemas["InvitationCreated"];
 export type StudentTerms = Schemas["StudentTerms"];

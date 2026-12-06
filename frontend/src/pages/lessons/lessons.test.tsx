@@ -1,0 +1,184 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { LessonOut } from "@/api/types";
+import { makeMe, mockApi } from "@/test/api";
+import { renderApp } from "@/test/render";
+
+function tomorrowAt(hour: number, minute = 0): Date {
+  const day = new Date();
+  day.setDate(day.getDate() + 1);
+  day.setHours(hour, minute, 0, 0);
+  return day;
+}
+
+function lesson(overrides: Partial<LessonOut> = {}): LessonOut {
+  return {
+    id: "lesson-1",
+    tutoring_id: "tutoring-1",
+    tutor_id: "user-1",
+    tutor_name: "Анна Петрова",
+    student_id: "student-1",
+    student_name: "Иван",
+    subject: "Математика",
+    starts_at: tomorrowAt(10).toISOString(),
+    ends_at: tomorrowAt(11).toISOString(),
+    format: "online",
+    status: "requested",
+    price_kopecks: 150000,
+    late_cancellation: false,
+    cancel_reason: null,
+    allowed_actions: ["lesson.book", "lesson.confirm"],
+    ...overrides,
+  };
+}
+
+describe("lessons", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("a student picks a free time and waits for the tutor", async () => {
+    const { calls } = mockApi({
+      "GET /api/me": {
+        body: makeMe({
+          roles: ["student"],
+          tutor: null,
+          student: { id: "student-1", birth_date: "2006-04-01" },
+        }),
+      },
+      "GET /api/students/student-1": {
+        body: {
+          id: "student-1",
+          full_name: "Иван",
+          birth_date: "2006-04-01",
+          has_account: true,
+          guardian_consent_required: true,
+          tutorings: [
+            {
+              id: "tutoring-1",
+              tutor_id: "tutor-1",
+              tutor_name: "Анна Репетитор",
+              subject: "Математика",
+              price_kopecks: 150000,
+              duration_minutes: 60,
+              format: "online",
+              created_at: "2026-12-01T00:00:00Z",
+            },
+          ],
+          guardians: [],
+          allowed_actions: ["student.view", "student.edit", "student.schedule"],
+        },
+      },
+      "GET /api/lessons/slots/tutoring-1": {
+        body: {
+          timezone: "Europe/Moscow",
+          duration_minutes: 60,
+          format: "online",
+          free: [
+            {
+              start: tomorrowAt(10).toISOString(),
+              end: tomorrowAt(12).toISOString(),
+            },
+          ],
+          slots: [],
+          zones: [],
+          truncated: false,
+          explanation: null,
+        },
+      },
+      "POST /api/lessons": (body) => ({
+        status: 201,
+        body: lesson({
+          tutor_id: "tutor-1",
+          starts_at: (body as { starts_at: string }).starts_at,
+          ends_at: tomorrowAt(11, 30).toISOString(),
+          allowed_actions: ["lesson.book"],
+        }),
+      }),
+    });
+    const { user } = renderApp(
+      "/app/lessons/book/tutoring-1?student=student-1",
+    );
+
+    expect(
+      await screen.findByText("Математика · Анна Репетитор"),
+    ).toBeInTheDocument();
+    const times = within(
+      screen
+        .getByRole("heading", { name: /Когда свободны оба/ })
+        .closest("section")!,
+    );
+    expect(
+      times
+        .getAllByRole("button", { pressed: false })
+        .map((b) => b.textContent),
+    ).toEqual(["10:00", "10:30", "11:00"]);
+
+    await user.click(times.getByRole("button", { name: "10:30" }));
+    await user.click(screen.getByRole("button", { name: "Записаться" }));
+
+    expect(
+      await screen.findByText(/Заявка отправлена репетитору/),
+    ).toBeInTheDocument();
+    const sent = calls.find((call) => call.path === "/api/lessons")?.body;
+    expect(sent).toEqual({
+      tutoring_id: "tutoring-1",
+      starts_at: tomorrowAt(10, 30).toISOString(),
+    });
+  });
+
+  it("a tutor confirms one request and declines another", async () => {
+    const { calls } = mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/lessons": {
+        body: [
+          lesson(),
+          lesson({
+            id: "lesson-2",
+            student_name: "Мария",
+            starts_at: tomorrowAt(15).toISOString(),
+            ends_at: tomorrowAt(16).toISOString(),
+          }),
+        ],
+      },
+      "POST /api/lessons/lesson-1/confirm": {
+        body: lesson({ status: "confirmed", allowed_actions: ["lesson.book"] }),
+      },
+      "POST /api/lessons/lesson-2/cancel": {
+        body: lesson({
+          id: "lesson-2",
+          status: "cancelled",
+          allowed_actions: [],
+        }),
+      },
+    });
+    const { user } = renderApp("/app/tutor?tab=lessons");
+
+    expect(
+      await screen.findByText("2 заявки ждут вашего подтверждения."),
+    ).toBeInTheDocument();
+    const [ivan, maria] = within(
+      screen.getByRole("list", { name: "Занятия" }),
+    ).getAllByRole("listitem");
+
+    await user.click(
+      within(ivan!).getByRole("button", { name: "Подтвердить" }),
+    );
+    await user.click(within(maria!).getByRole("button", { name: "Отклонить" }));
+    await user.type(within(maria!).getByLabelText("Причина"), "Занята");
+    await user.click(
+      within(maria!).getByRole("button", { name: "Да, отклонить" }),
+    );
+
+    await waitFor(() =>
+      expect(
+        calls.find((call) => call.path === "/api/lessons/lesson-2/cancel")
+          ?.body,
+      ).toEqual({ reason: "Занята" }),
+    );
+    expect(
+      calls.some((call) => call.path === "/api/lessons/lesson-1/confirm"),
+    ).toBe(true);
+  });
+});

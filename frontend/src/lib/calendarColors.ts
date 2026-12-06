@@ -27,6 +27,8 @@ export const CLOSED = "#7b8784";
 export const PAST = "#b9c2bf";
 export const SOFT = "#ff7a59";
 export const WRONG = "#b42318";
+/** A booked lesson: the darkest block, it matters most. */
+export const LESSON = "#13201e";
 
 function subjectKey(title: string | null | undefined): string {
   return (title ?? "").trim().toLowerCase();

@@ -2,6 +2,7 @@ import {
   Baby,
   CalendarClock,
   CalendarDays,
+  CalendarRange,
   ChevronRight,
   GraduationCap,
   Send,
@@ -12,10 +13,11 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { useInvitations } from "@/api/invitations";
+import { useLessons } from "@/api/lessons";
 import { useCalendar } from "@/api/schedule";
 import { useChildren, useStudent, useTutorStudents } from "@/api/students";
 import type { Role } from "@/api/types";
@@ -50,6 +52,17 @@ export function DashboardPage() {
   const students = useTutorStudents(has("tutor"));
   const student = useStudent(me.student?.id);
   const children = useChildren(has("parent"));
+  const [ahead] = useState(() => ({
+    start: new Date().toISOString(),
+    end: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+  }));
+  const lessons = useLessons(ahead);
+  const upcoming = (lessons.data ?? []).filter(
+    (lesson) => lesson.status === "requested" || lesson.status === "confirmed",
+  );
+  const requests = upcoming.filter((lesson) =>
+    lesson.allowed_actions.includes("lesson.confirm"),
+  ).length;
 
   const pending = (invitations.data ?? []).filter(
     (invitation) => invitation.status === "pending",
@@ -75,6 +88,15 @@ export function DashboardPage() {
       text: "Выберите, кто вы в StudyMates: репетитор, ученик или родитель.",
       to: "/app/profile",
       action: "Выбрать роль",
+    });
+  }
+  if (requests > 0) {
+    todos.push({
+      id: "lesson-requests",
+      text: `${requests} ${plural(requests, ["заявка на занятие ждёт", "заявки на занятия ждут", "заявок на занятия ждут"])} вашего подтверждения.`,
+      to: "/app/tutor?tab=lessons",
+      action: "Открыть",
+      urgent: true,
     });
   }
   for (const guardian of guardians ?? []) {
@@ -160,6 +182,19 @@ export function DashboardPage() {
           meta={count(students.data?.length, ["ученик", "ученика", "учеников"])}
         />
         <Tile
+          to="/app/tutor?tab=lessons"
+          icon={CalendarRange}
+          title="Занятия"
+          description="Заявки, подтверждённые занятия, переносы"
+          meta={
+            lessons.data === undefined
+              ? undefined
+              : upcoming.length === 0
+                ? "Впереди занятий нет"
+                : `${upcoming.length} впереди`
+          }
+        />
+        <Tile
           to="/app/tutor?tab=invite"
           icon={UserPlus}
           title="Пригласить ученика"
@@ -186,6 +221,19 @@ export function DashboardPage() {
             "репетитора",
             "репетиторов",
           ])}
+        />
+        <Tile
+          to="/app/student?tab=lessons"
+          icon={CalendarRange}
+          title="Занятия"
+          description="Запись к репетитору, переносы и отмены"
+          meta={
+            lessons.data === undefined
+              ? undefined
+              : upcoming.length === 0
+                ? "Впереди занятий нет"
+                : `${upcoming.length} впереди`
+          }
         />
         <Tile
           to="/app/student?tab=parents"

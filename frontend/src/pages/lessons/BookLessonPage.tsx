@@ -1,0 +1,240 @@
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
+
+import {
+  useBookLesson,
+  useBookingSlots,
+  useRescheduleLesson,
+} from "@/api/lessons";
+import type { BusyRange } from "@/api/schedule";
+import { useStudent } from "@/api/students";
+import type { LessonOut } from "@/api/types";
+import { PageHeader } from "@/components/AppLayout";
+import {
+  EmptyState,
+  FormError,
+  Loading,
+  QueryError,
+} from "@/components/states";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { useCurrentUser } from "@/features/currentUser";
+import {
+  byDay,
+  formatDay,
+  formatTime,
+  lessonWhen,
+  slotStarts,
+} from "@/lib/lessons";
+
+const MINUTE = 60 * 1000;
+
+/** Seven days from today, `offset` weeks on. */
+function weekFrom(offset: number): BusyRange {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() + 7 * offset);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 7);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+/**
+ * /app/lessons/book/:tutoringId?student=…[&reschedule=lessonId]: the times when both
+ * sides are free, a week at a time; pick one and book it (or move a lesson there).
+ */
+export function BookLessonPage() {
+  const { tutoringId = "" } = useParams();
+  const [params] = useSearchParams();
+  const studentId = params.get("student") ?? undefined;
+  const rescheduleId = params.get("reschedule");
+  const me = useCurrentUser();
+  const student = useStudent(studentId);
+  const tutoring = student.data?.tutorings.find(
+    (item) => item.id === tutoringId,
+  );
+  const isTutor = tutoring?.tutor_id === me.id;
+
+  const [week, setWeek] = useState(() => ({ offset: 0, range: weekFrom(0) }));
+  const slots = useBookingSlots(tutoringId, week.range);
+  const book = useBookLesson();
+  const reschedule = useRescheduleLesson();
+  const mutation = rescheduleId ? reschedule : book;
+  const [picked, setPicked] = useState<Date | null>(null);
+  const [done, setDone] = useState<LessonOut | null>(null);
+
+  const listHref = isTutor
+    ? "/app/tutor?tab=lessons"
+    : me.student?.id === studentId
+      ? "/app/student?tab=lessons"
+      : `/app/students/${studentId}?tab=lessons`;
+  const duration = slots.data?.duration_minutes ?? tutoring?.duration_minutes;
+  const starts = slots.data
+    ? slotStarts(slots.data.free, slots.data.duration_minutes)
+    : [];
+
+  function move(by: number) {
+    setPicked(null);
+    setWeek((current) => ({
+      offset: current.offset + by,
+      range: weekFrom(current.offset + by),
+    }));
+  }
+
+  function submit() {
+    if (!picked) return;
+    const startsAt = picked.toISOString();
+    const onSuccess = (lesson: LessonOut) => {
+      setDone(lesson);
+      setPicked(null);
+    };
+    if (rescheduleId) {
+      reschedule.mutate(
+        { id: rescheduleId, starts_at: startsAt },
+        { onSuccess },
+      );
+    } else {
+      book.mutate(
+        { tutoring_id: tutoringId, starts_at: startsAt },
+        { onSuccess },
+      );
+    }
+  }
+
+  const lastDay = new Date(Date.parse(week.range.end) - MINUTE);
+
+  return (
+    <>
+      <Link
+        to={listHref}
+        className="inline-flex items-center gap-1 self-start text-sm font-semibold text-ink-muted hover:text-ink"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />К занятиям
+      </Link>
+      <PageHeader
+        title={rescheduleId ? "Перенос занятия" : "Запись на занятие"}
+        description={
+          tutoring
+            ? `${tutoring.subject} · ${isTutor ? student.data?.full_name : tutoring.tutor_name}`
+            : undefined
+        }
+      />
+      {done ? (
+        <Alert>
+          {done.status === "confirmed"
+            ? `Занятие записано: ${lessonWhen(done)}.`
+            : `Заявка отправлена репетитору: ${lessonWhen(done)}. Занятие станет подтверждённым, когда репетитор его примет.`}{" "}
+          <Link to={listHref} className="font-semibold underline">
+            К занятиям
+          </Link>
+        </Alert>
+      ) : null}
+      <Card>
+        <CardHeader>
+          <CardTitle>Когда свободны оба</CardTitle>
+          <CardDescription>
+            {isTutor
+              ? "По вашим парам и правилам и по расписанию ученика."
+              : "По вашему расписанию и правилам и по занятости репетитора: у него видно только «занято», без подробностей."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Предыдущая неделя"
+              disabled={week.offset === 0}
+              onClick={() => move(-1)}
+            >
+              <ChevronLeft aria-hidden="true" />
+            </Button>
+            <span className="font-semibold">
+              {formatDay(new Date(week.range.start))} — {formatDay(lastDay)}
+            </span>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Следующая неделя"
+              onClick={() => move(1)}
+            >
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          </div>
+          <FormError error={mutation.error} />
+          {slots.isPending ? (
+            <Loading />
+          ) : slots.error ? (
+            <QueryError
+              error={slots.error}
+              onRetry={() => void slots.refetch()}
+            />
+          ) : starts.length === 0 ? (
+            <EmptyState>
+              На этой неделе общего свободного времени нет. Посмотрите
+              следующую.
+            </EmptyState>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {byDay(starts).map(([key, times]) => (
+                <section
+                  key={key}
+                  aria-label={formatDay(times[0]!)}
+                  className="flex flex-col gap-2"
+                >
+                  <h3 className="text-sm font-bold first-letter:uppercase">
+                    {formatDay(times[0]!)}
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {times.map((time) => {
+                      const on = picked?.getTime() === time.getTime();
+                      return (
+                        <Button
+                          key={time.toISOString()}
+                          size="sm"
+                          variant={on ? "default" : "outline"}
+                          aria-pressed={on}
+                          onClick={() => setPicked(time)}
+                          className="tabular-nums"
+                        >
+                          {formatTime(time)}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+          {picked && duration ? (
+            <div className="sticky bottom-4 flex flex-wrap items-center gap-3 rounded-xl bg-white p-3 shadow-md ring-1 ring-ink/10">
+              <span className="font-semibold first-letter:uppercase">
+                {formatDay(picked)}, {formatTime(picked)}–
+                {formatTime(new Date(picked.getTime() + duration * MINUTE))}
+              </span>
+              <Button
+                className="ml-auto"
+                disabled={mutation.isPending}
+                onClick={submit}
+              >
+                {rescheduleId
+                  ? "Перенести сюда"
+                  : isTutor
+                    ? "Поставить занятие"
+                    : "Записаться"}
+              </Button>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+    </>
+  );
+}

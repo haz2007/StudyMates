@@ -121,12 +121,12 @@ async def test_booked_time_is_no_longer_offered(make_client: ClientFactory) -> N
     await book(tutor, tutoring_id, at(10))
 
     again = await book(student, tutoring_id, at(10) + timedelta(minutes=30))
-    slots = (
-        await student.get(
-            f"/api/lessons/slots/{tutoring_id}",
-            params={"start": at(9).isoformat(), "end": at(13).isoformat()},
-        )
-    ).json()
+    response = await student.get(
+        f"/api/lessons/slots/{tutoring_id}",
+        params={"start": at(9).isoformat(), "end": at(13).isoformat(), "step_minutes": 60},
+    )
+    assert response.status_code == 200, response.text
+    slots = response.json()
 
     assert again.status_code == 409
     assert again.json()["error"]["code"] == "slot_unavailable"

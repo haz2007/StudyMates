@@ -12,14 +12,17 @@ import {
   type CalendarOwner,
 } from "@/api/schedule";
 import type { PlaceOut } from "@/api/types";
+import { useLessons } from "@/api/lessons";
 import { QueryError } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import {
+  LESSON,
+  NEUTRAL,
   classColors,
   lighten,
-  NEUTRAL,
   subjectColors,
 } from "@/lib/calendarColors";
+import { useCurrentUser } from "@/features/currentUser";
 import { browserTimeZone } from "@/lib/format";
 
 import { useDayView } from "./calendarNow";
@@ -32,6 +35,8 @@ const STUDENTS_LEGEND = {
   label: "Занятость учеников",
   style: { backgroundColor: NEUTRAL, backgroundImage: STRIPES },
 };
+
+const LESSON_LEGEND = { label: "Занятие", style: { backgroundColor: LESSON } };
 
 const LEGEND = [
   { label: "Очно", style: { backgroundColor: NEUTRAL } },
@@ -62,6 +67,8 @@ export function BusyCalendar({
 }) {
   const [range, setRange] = useState<BusyRange | null>(null);
   const busy = useBusy(studentId, range);
+  const me = useCurrentUser();
+  const lessons = useLessons(range, studentId);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const shown = students.filter((student) => !hidden.has(student.id));
   const others = useStudentsBusy(
@@ -114,6 +121,33 @@ export function BusyCalendar({
       };
     }),
   );
+
+  // Booked lessons: dark, a request waiting for the tutor striped.
+  const lessonEvents = (lessons.data ?? [])
+    .filter(
+      (lesson) =>
+        lesson.status === "requested" || lesson.status === "confirmed",
+    )
+    .map((lesson) => {
+      const colors = classColors(
+        LESSON,
+        false,
+        Date.parse(lesson.ends_at) <= now,
+      );
+      const withWhom =
+        lesson.tutor_id === me.id ? lesson.student_name : lesson.tutor_name;
+      return {
+        id: `lesson:${lesson.id}`,
+        title: `Занятие: ${lesson.subject} · ${withWhom}`,
+        start: lesson.starts_at,
+        end: lesson.ends_at,
+        ...colors,
+        classNames: lesson.status === "requested" ? ["sm-hatch"] : [],
+        extendedProps: {
+          where: lesson.status === "requested" ? "ждёт подтверждения" : "",
+        },
+      };
+    });
 
   function toggle(id: string) {
     setHidden((current) => {
@@ -174,7 +208,7 @@ export function BusyCalendar({
         }}
         // Classes at the same time stand side by side instead of piling up.
         slotEventOverlap={false}
-        events={[...events, ...studentEvents]}
+        events={[...events, ...studentEvents, ...lessonEvents]}
         eventDidMount={({ el, event }) => {
           const where = event.extendedProps.where as string;
           el.title = where ? `${event.title} — ${where}` : event.title;
@@ -190,7 +224,11 @@ export function BusyCalendar({
       />
       <CalendarLegend
         note="У каждого предмета свой цвет, прошедшие пары бледнее."
-        items={students.length > 0 ? [...LEGEND, STUDENTS_LEGEND] : LEGEND}
+        items={[
+          ...LEGEND,
+          LESSON_LEGEND,
+          ...(students.length > 0 ? [STUDENTS_LEGEND] : []),
+        ]}
       />
       <p className="text-xs text-ink-muted">
         Время показано в часовом поясе {browserTimeZone()}.

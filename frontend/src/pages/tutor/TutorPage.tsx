@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/AppLayout";
 import { InvitationsCard } from "@/components/InvitationsCard";
+import { LessonsCard } from "@/components/LessonsCard";
 import { Tabs } from "@/components/ui/tabs";
 import { useCurrentUser } from "@/features/currentUser";
 
@@ -23,6 +24,13 @@ export function TutorPage() {
             id: "students",
             label: "Ученики",
             content: <TutorStudentsCard subjects={subjects} />,
+          },
+          {
+            id: "lessons",
+            label: "Занятия",
+            content: (
+              <LessonsCard emptyHint="Занятий пока нет. Ученики записываются сами, а поставить занятие можно на странице ученика: вкладка «Репетиторы», кнопка «Поставить занятие»." />
+            ),
           },
           {
             id: "invite",
