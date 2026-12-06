@@ -24,7 +24,7 @@ async def test_register_logs_in(client: AsyncClient) -> None:
     me = await register(client, "tutor", full_name="Анна Петрова")
 
     assert me["roles"] == ["tutor"]
-    assert me["tutor"] == {"subjects": []}
+    assert me["tutor"] == {"subjects": [], "auto_confirm": False, "late_cancel_hours": 24}
     assert me["student"] is None
     response = await client.get("/api/me")
     assert response.status_code == 200

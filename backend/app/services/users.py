@@ -55,6 +55,12 @@ async def update_me(session: AsyncSession, user: User, data: UpdateMeRequest) ->
         if user.tutor_profile is None:
             raise role_required(Role.TUTOR)
         user.tutor_profile.subjects = list(dict.fromkeys(data.subjects))
+    for field in ("auto_confirm", "late_cancel_hours"):
+        value = getattr(data, field)
+        if value is not None:
+            if user.tutor_profile is None:
+                raise role_required(Role.TUTOR)
+            setattr(user.tutor_profile, field, value)
 
     audit.record(
         session,

@@ -5474,11 +5474,23 @@
             },
             "type": "array",
             "title": "Subjects"
+          },
+          "auto_confirm": {
+            "type": "boolean",
+            "title": "Auto Confirm",
+            "description": "Bookings by students and parents need no confirmation"
+          },
+          "late_cancel_hours": {
+            "type": "integer",
+            "title": "Late Cancel Hours",
+            "description": "A student's cancellation closer than this to the lesson is late"
           }
         },
         "type": "object",
         "required": [
-          "subjects"
+          "subjects",
+          "auto_confirm",
+          "late_cancel_hours"
         ],
         "title": "TutorProfileOut"
       },
@@ -5650,6 +5662,32 @@
               }
             ],
             "title": "Subjects",
+            "description": "Tutors only"
+          },
+          "auto_confirm": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Confirm",
+            "description": "Tutors only"
+          },
+          "late_cancel_hours": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 168.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Cancel Hours",
             "description": "Tutors only"
           }
         },

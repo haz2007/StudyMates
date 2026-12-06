@@ -1983,6 +1983,16 @@ export interface components {
         TutorProfileOut: {
             /** Subjects */
             subjects: string[];
+            /**
+             * Auto Confirm
+             * @description Bookings by students and parents need no confirmation
+             */
+            auto_confirm: boolean;
+            /**
+             * Late Cancel Hours
+             * @description A student's cancellation closer than this to the lesson is late
+             */
+            late_cancel_hours: number;
         };
         /** TutorStudentItem */
         TutorStudentItem: {
@@ -2058,6 +2068,16 @@ export interface components {
              * @description Tutors only
              */
             subjects?: string[] | null;
+            /**
+             * Auto Confirm
+             * @description Tutors only
+             */
+            auto_confirm?: boolean | null;
+            /**
+             * Late Cancel Hours
+             * @description Tutors only
+             */
+            late_cancel_hours?: number | null;
         };
         /** UpdateStudentRequest */
         UpdateStudentRequest: {

@@ -6,11 +6,10 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Lesson, TutorProfile
+from app.models import Lesson
 from tests.api.test_schedule import MONDAY
 from tests.conftest import ClientFactory
 from tests.helpers import register, tutor_with_student
@@ -63,17 +62,23 @@ async def test_a_student_books_and_the_tutor_confirms(make_client: ClientFactory
 
 
 async def test_the_tutors_booking_and_auto_confirm_need_no_request(
-    make_client: ClientFactory, session: AsyncSession
+    make_client: ClientFactory,
 ) -> None:
     tutor, student, tutoring_id = await linked(make_client)
 
     own = await book(tutor, tutoring_id, at(10))
-    await session.execute(update(TutorProfile).values(auto_confirm=True))
-    await session.commit()
+    settings = await tutor.patch("/api/me", json={"auto_confirm": True, "late_cancel_hours": 12})
     auto = await book(student, tutoring_id, at(12))
+    not_a_tutor = await student.patch("/api/me", json={"auto_confirm": True})
 
     assert own.json()["status"] == "confirmed"
+    assert settings.json()["tutor"] == {
+        "subjects": [],
+        "auto_confirm": True,
+        "late_cancel_hours": 12,
+    }
     assert auto.json()["status"] == "confirmed"
+    assert not_a_tutor.status_code == 403
 
 
 async def test_two_bookings_of_one_slot_let_exactly_one_through(

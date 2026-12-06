@@ -59,7 +59,11 @@ export function makeMe(overrides: Partial<Me> = {}): Me {
     full_name: "Анна Петрова",
     timezone: "Europe/Moscow",
     roles: ["tutor"],
-    tutor: { subjects: ["Математика"] },
+    tutor: {
+      subjects: ["Математика"],
+      auto_confirm: false,
+      late_cancel_hours: 24,
+    },
     student: null,
     ...overrides,
   };

@@ -15,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import { ROLES } from "@/features/activeRole";
@@ -48,6 +49,12 @@ function ProfileForm({ me }: { me: Me }) {
   const [timezone, setTimezone] = useState(me.timezone);
   const [subjects, setSubjects] = useState(me.tutor?.subjects.join(", ") ?? "");
   const [birthDate, setBirthDate] = useState(me.student?.birth_date ?? "");
+  const [autoConfirm, setAutoConfirm] = useState(
+    me.tutor?.auto_confirm ?? false,
+  );
+  const [lateHours, setLateHours] = useState(
+    String(me.tutor?.late_cancel_hours ?? 24),
+  );
   const [error, setError] = useState<string>();
 
   function submit(event: FormEvent) {
@@ -58,7 +65,16 @@ function ProfileForm({ me }: { me: Me }) {
     update.mutate({
       full_name: name,
       timezone,
-      ...(me.tutor ? { subjects: parseSubjects(subjects) } : {}),
+      ...(me.tutor
+        ? {
+            subjects: parseSubjects(subjects),
+            auto_confirm: autoConfirm,
+            late_cancel_hours: Math.min(
+              168,
+              Math.max(0, Math.round(Number(lateHours) || 0)),
+            ),
+          }
+        : {}),
       ...(me.student && birthDate !== (me.student.birth_date ?? "")
         ? { birth_date: birthDate || null }
         : {}),
@@ -108,6 +124,28 @@ function ProfileForm({ me }: { me: Me }) {
                   onChange={(event) => setSubjects(event.target.value)}
                 />
               </Field>
+            ) : null}
+            {me.tutor ? (
+              <Field
+                label="Поздняя отмена, часов"
+                hint="Отмена учеником позже этого срока до занятия помечается поздней."
+              >
+                <Input
+                  type="number"
+                  min={0}
+                  max={168}
+                  value={lateHours}
+                  onChange={(event) => setLateHours(event.target.value)}
+                />
+              </Field>
+            ) : null}
+            {me.tutor ? (
+              <Checkbox
+                className="sm:col-span-2"
+                label="Подтверждать записи учеников и родителей автоматически"
+                checked={autoConfirm}
+                onChange={(event) => setAutoConfirm(event.target.checked)}
+              />
             ) : null}
             {me.student ? (
               <Field

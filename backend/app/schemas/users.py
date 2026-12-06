@@ -11,6 +11,10 @@ from app.schemas.common import BirthDate, FullName, Password, Subject, TimeZoneN
 
 class TutorProfileOut(BaseModel):
     subjects: list[str]
+    auto_confirm: bool = Field(description="Bookings by students and parents need no confirmation")
+    late_cancel_hours: int = Field(
+        description="A student's cancellation closer than this to the lesson is late"
+    )
 
 
 class StudentProfileOut(BaseModel):
@@ -37,7 +41,13 @@ class MeResponse(BaseModel):
             full_name=user.full_name,
             timezone=user.timezone,
             roles=user.roles,
-            tutor=TutorProfileOut(subjects=list(tutor.subjects)) if tutor else None,
+            tutor=TutorProfileOut(
+                subjects=list(tutor.subjects),
+                auto_confirm=tutor.auto_confirm,
+                late_cancel_hours=tutor.late_cancel_hours,
+            )
+            if tutor
+            else None,
             student=StudentProfileOut(id=student.id, birth_date=student.birth_date)
             if student
             else None,
@@ -74,6 +84,8 @@ class UpdateMeRequest(BaseModel):
     timezone: TimeZoneName | None = None
     birth_date: BirthDate | None = Field(default=None, description="Students only")
     subjects: list[Subject] | None = Field(default=None, max_length=20, description="Tutors only")
+    auto_confirm: bool | None = Field(default=None, description="Tutors only")
+    late_cancel_hours: int | None = Field(default=None, ge=0, le=168, description="Tutors only")
 
 
 class AddRoleRequest(BaseModel):
