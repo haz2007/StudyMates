@@ -1,5 +1,6 @@
 import ruLocale from "@fullcalendar/core/locales/ru";
 import dayGridPlugin from "@fullcalendar/daygrid";
+import interactionPlugin from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import { useMemo, useState } from "react";
@@ -34,10 +35,13 @@ export function BusyCalendar({
   studentId,
   subjects,
   places,
+  onSelect,
 }: {
   studentId: CalendarOwner;
   subjects: string[];
   places: PlaceOut[];
+  /** Time picked with the mouse; without it the calendar only shows. */
+  onSelect?: (start: Date, end: Date) => void;
 }) {
   const [range, setRange] = useState<BusyRange | null>(null);
   const busy = useBusy(studentId, range);
@@ -75,7 +79,7 @@ export function BusyCalendar({
         <QueryError error={busy.error} onRetry={() => void busy.refetch()} />
       ) : null}
       <FullCalendar
-        plugins={[timeGridPlugin, dayGridPlugin]}
+        plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}
         locale={ruLocale}
         initialView="timeGridWeek"
         headerToolbar={{
@@ -86,6 +90,12 @@ export function BusyCalendar({
         firstDay={1}
         allDaySlot={false}
         {...dayView}
+        selectable={Boolean(onSelect)}
+        selectMirror
+        select={(info) => {
+          onSelect?.(info.start, info.end);
+          info.view.calendar.unselect();
+        }}
         // Classes at the same time stand side by side instead of piling up.
         slotEventOverlap={false}
         events={events}

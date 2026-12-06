@@ -1,5 +1,5 @@
 import { ArrowLeft, SlidersHorizontal } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { ApiError } from "@/api/errors";
@@ -31,6 +31,7 @@ const BusyCalendar = lazy(() =>
 export function SchedulePage() {
   const { studentId } = useParams();
   const calendar = useCalendar(studentId);
+  const [picked, setPicked] = useState<{ start: Date; end: Date }>();
   const student = useStudent(studentId);
 
   const back = studentId ? (
@@ -108,12 +109,19 @@ export function SchedulePage() {
                         studentId={studentId}
                         subjects={subjects}
                         places={places}
+                        onSelect={
+                          canManage
+                            ? (start, end) => setPicked({ start, end })
+                            : undefined
+                        }
                       />
                     </Suspense>
                   </CardContent>
                 </Card>
                 {canManage ? (
                   <ManualBlocksCard
+                    key={picked?.start.getTime() ?? "new"}
+                    picked={picked}
                     studentId={studentId}
                     sourceId={manualSource?.id}
                   />

@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import {
   useAddBlock,
@@ -56,8 +56,11 @@ function span(block: BusyBlockOut): string {
 export function ManualBlocksCard({
   studentId,
   sourceId,
+  picked,
 }: {
   studentId: CalendarOwner;
+  /** Time picked in the calendar: the form starts with it and gets the focus. */
+  picked?: { start: Date; end: Date };
   /** The calendar's hand-made source, once the first block exists. */
   sourceId: string | undefined;
 }) {
@@ -70,10 +73,16 @@ export function ManualBlocksCard({
   const remove = useDeleteBlock();
 
   const [title, setTitle] = useState("");
-  const [startsAt, setStartsAt] = useState(() => localInput(nextHour()));
-  const [endsAt, setEndsAt] = useState(() =>
-    localInput(new Date(nextHour().getTime() + 2 * HOUR)),
+  const [startsAt, setStartsAt] = useState(() =>
+    localInput(picked?.start ?? nextHour()),
   );
+  const [endsAt, setEndsAt] = useState(() =>
+    localInput(picked?.end ?? new Date(nextHour().getTime() + 2 * HOUR)),
+  );
+  const titleInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (picked) titleInput.current?.focus();
+  }, [picked]);
   const [error, setError] = useState<string>();
 
   const blocks = (busy.data ?? []).filter(
@@ -109,8 +118,8 @@ export function ManualBlocksCard({
         <CardTitle>Разовые дела</CardTitle>
         <CardDescription>
           Закройте время, когда вы заняты: к врачу, поездка, каникулы. Занятия
-          на это время не попадут. Повторяющиеся пары удобнее ввести шаблоном на
-          вкладке «Источники».
+          на это время не попадут. Время можно выделить прямо в календаре.
+          Повторяющиеся пары удобнее ввести шаблоном на вкладке «Источники».
         </CardDescription>
       </CardHeader>
       <form onSubmit={submit} noValidate>
@@ -119,6 +128,7 @@ export function ManualBlocksCard({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Field label="Что за дело" hint="Можно не писать">
               <Input
+                ref={titleInput}
                 maxLength={200}
                 placeholder="Занят"
                 value={title}
