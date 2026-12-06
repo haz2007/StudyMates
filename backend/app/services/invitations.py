@@ -69,6 +69,30 @@ def _new_invitation(
     return invitation, token
 
 
+def _letter(invitation: Invitation, actor: User, url: str) -> Email | None:
+    """The letter with the link, when the invitation has an email."""
+    if not invitation.email:
+        return None
+    ttl = str(get_settings().invitation_ttl_days)
+    if invitation.kind == InvitationKind.STUDENT:
+        return render(
+            "invitation_student",
+            to=invitation.email,
+            inviter=actor.full_name,
+            subject=str(invitation.terms.get("subject", "")),
+            link=url,
+            ttl=ttl,
+        )
+    return render(
+        "invitation_guardian",
+        to=invitation.email,
+        inviter=actor.full_name,
+        student=invitation.student.full_name if invitation.student else "",
+        link=url,
+        ttl=ttl,
+    )
+
+
 async def _save(session: AsyncSession, actor: User, invitation: Invitation) -> None:
     session.add(invitation)
     await session.flush()
@@ -94,19 +118,8 @@ async def create_student_invitation(
         actor, InvitationKind.STUDENT, email=data.email, terms=terms
     )
     await _save(session, actor, invitation)
-
     url = invitation_url(token)
-    email = None
-    if data.email:
-        email = render(
-            "invitation_student",
-            to=data.email,
-            inviter=actor.full_name,
-            subject=data.subject,
-            link=url,
-            ttl=str(get_settings().invitation_ttl_days),
-        )
-    return invitation, url, email
+    return invitation, url, _letter(invitation, actor, url)
 
 
 async def create_guardian_invitation(
@@ -123,19 +136,8 @@ async def create_guardian_invitation(
         student=student,
     )
     await _save(session, actor, invitation)
-
     url = invitation_url(token)
-    email = None
-    if data.email:
-        email = render(
-            "invitation_guardian",
-            to=data.email,
-            inviter=actor.full_name,
-            student=student.full_name,
-            link=url,
-            ttl=str(get_settings().invitation_ttl_days),
-        )
-    return invitation, url, email
+    return invitation, url, _letter(invitation, actor, url)
 
 
 async def list_invitations(session: AsyncSession, actor: User) -> Sequence[Invitation]:
@@ -171,6 +173,44 @@ async def revoke_invitation(session: AsyncSession, actor: User, invitation_id: U
         entity_id=invitation.id,
     )
     await session.commit()
+
+
+async def resend_invitation(
+    session: AsyncSession, actor: User, invitation_id: UUID
+) -> tuple[Invitation, str, Email | None]:
+    """A new link for an invitation nobody has accepted yet, and the letter again.
+
+    The old link stops working; an expired invitation gets a new term. Accepted and
+    cancelled ones are refused.
+    """
+    invitation = await session.scalar(
+        select(Invitation)
+        .where(Invitation.id == invitation_id, Invitation.created_by_id == actor.id)
+        .options(selectinload(Invitation.student))
+        .with_for_update()
+    )
+    if invitation is None:
+        raise invitation_not_found()
+    match invitation.status_at(utcnow()):
+        case InvitationStatus.ACCEPTED:
+            raise ConflictError("invitation_used", "This invitation has already been accepted")
+        case InvitationStatus.REVOKED:
+            raise ConflictError("invitation_revoked", "This invitation has been cancelled")
+    token = new_token()
+    invitation.token_hash = hash_token(token)
+    invitation.expires_at = utcnow() + timedelta(days=get_settings().invitation_ttl_days)
+    url = invitation_url(token)
+    letter = _letter(invitation, actor, url)
+    audit.record(
+        session,
+        actor_id=actor.id,
+        action="invitation.resent",
+        entity_type="invitation",
+        entity_id=invitation.id,
+        on_behalf_of_student_id=invitation.student_id,
+    )
+    await session.commit()
+    return invitation, url, letter
 
 
 async def find_by_token(session: AsyncSession, token: str) -> Invitation:

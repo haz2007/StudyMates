@@ -53,6 +53,24 @@ async def revoke_invitation(invitation_id: UUID, user: CurrentUser, session: Ses
     await invitations.revoke_invitation(session, user, invitation_id)
 
 
+@router.post("/{invitation_id}/resend")
+async def resend_invitation(
+    invitation_id: UUID,
+    user: CurrentUser,
+    session: SessionDep,
+    mailer: MailerDep,
+    background: BackgroundTasks,
+) -> InvitationCreated:
+    """A new link for an invitation not accepted yet, mailed again if it has an email.
+
+    The old link stops working; an expired invitation gets a new term.
+    """
+    invitation, url, email = await invitations.resend_invitation(session, user, invitation_id)
+    if email is not None:
+        background.add_task(send_quietly, mailer, email)
+    return InvitationCreated(invitation=invitation_out(invitation, utcnow()), url=url)
+
+
 # The token travels in the body, not in the URL: URLs end up in access logs.
 @router.post("/lookup")
 async def lookup_invitation(body: InvitationTokenRequest, session: SessionDep) -> InvitationPreview:

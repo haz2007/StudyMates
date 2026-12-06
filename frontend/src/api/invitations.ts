@@ -40,6 +40,21 @@ export function useRevokeInvitation() {
   });
 }
 
+/** A new link for an invitation not accepted yet, mailed again; the old link dies. */
+export function useResendInvitation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(
+        api.POST("/api/invitations/{invitation_id}/resend", {
+          params: { path: { invitation_id: id } },
+        }),
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: invitationsKey }),
+  });
+}
+
 /** What an invitation offers. Works for guests too. */
 export function useInvitationPreview(token: string) {
   return useQuery({

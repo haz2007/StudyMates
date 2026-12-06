@@ -1,5 +1,12 @@
-import { useInvitations, useRevokeInvitation } from "@/api/invitations";
+import { useState } from "react";
+
+import {
+  useInvitations,
+  useRevokeInvitation,
+  useResendInvitation,
+} from "@/api/invitations";
 import type { InvitationOut } from "@/api/types";
+import { CopyLink } from "@/components/CopyLink";
 import {
   EmptyState,
   FormError,
@@ -39,6 +46,8 @@ function describe(invitation: InvitationOut): string {
 export function InvitationsCard() {
   const { data, isPending, error, refetch } = useInvitations();
   const revoke = useRevokeInvitation();
+  const resend = useResendInvitation();
+  const [fresh, setFresh] = useState<{ id: string; url: string }>();
 
   return (
     <Card>
@@ -46,7 +55,7 @@ export function InvitationsCard() {
         <CardTitle>Отправленные приглашения</CardTitle>
       </CardHeader>
       <CardContent>
-        <FormError error={revoke.error} />
+        <FormError error={revoke.error ?? resend.error} />
         {isPending ? (
           <Loading />
         ) : error ? (
@@ -71,16 +80,44 @@ export function InvitationsCard() {
                         ? formatDateTime(invitation.accepted_at)
                         : formatDateTime(invitation.created_at)}
                   </span>
-                  {invitation.status === "pending" ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="ml-auto"
-                      disabled={revoke.isPending}
-                      onClick={() => revoke.mutate(invitation.id)}
-                    >
-                      Отменить
-                    </Button>
+                  {invitation.status === "pending" ||
+                  invitation.status === "expired" ? (
+                    <span className="ml-auto flex gap-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={resend.isPending}
+                        onClick={() =>
+                          resend.mutate(invitation.id, {
+                            onSuccess: (result) =>
+                              setFresh({ id: invitation.id, url: result.url }),
+                          })
+                        }
+                      >
+                        Отправить ещё раз
+                      </Button>
+                      {invitation.status === "pending" ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={revoke.isPending}
+                          onClick={() => revoke.mutate(invitation.id)}
+                        >
+                          Отменить
+                        </Button>
+                      ) : null}
+                    </span>
+                  ) : null}
+                  {fresh?.id === invitation.id ? (
+                    <div className="flex basis-full flex-col gap-2 pt-2">
+                      <p className="text-sm text-ink-muted">
+                        {invitation.email
+                          ? "Письмо с новой ссылкой отправлено ещё раз. "
+                          : ""}
+                        Старая ссылка больше не работает.
+                      </p>
+                      <CopyLink url={fresh.url} label="Новая ссылка" />
+                    </div>
                   ) : null}
                 </li>
               );

@@ -323,3 +323,43 @@ async def test_guardian_cannot_link_twice(make_client: ClientFactory) -> None:
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "already_linked"
+
+
+async def test_resending_gives_a_new_link_and_mails_it_again(
+    make_client: ClientFactory, mailer: MemoryMailer
+) -> None:
+    tutor = make_client()
+    await register(tutor, "tutor")
+    email = unique_email("student")
+    old_token = await invite_student(tutor, email=email)
+    [invitation] = (await tutor.get("/api/invitations")).json()
+
+    response = await tutor.post(f"/api/invitations/{invitation['id']}/resend")
+
+    assert response.status_code == 200, response.text
+    new_token = response.json()["url"].rsplit("/", 1)[-1]
+    assert new_token != old_token
+    assert response.json()["invitation"]["status"] == "pending"
+    assert [message.to for message in mailer.outbox] == [email, email]
+    # Only the newest link works.
+    old = await tutor.post("/api/invitations/lookup", json={"token": old_token})
+    new = await tutor.post("/api/invitations/lookup", json={"token": new_token})
+    assert old.status_code == 404
+    assert new.status_code == 200
+
+
+async def test_an_accepted_invitation_is_not_resent(make_client: ClientFactory) -> None:
+    tutor, student, stranger = make_client(), make_client(), make_client()
+    await register(tutor, "tutor")
+    await register(student, "student")
+    await register(stranger, "tutor")
+    token = await invite_student(tutor)
+    [invitation] = (await tutor.get("/api/invitations")).json()
+    await accept(student, token)
+
+    used = await tutor.post(f"/api/invitations/{invitation['id']}/resend")
+    foreign = await stranger.post(f"/api/invitations/{invitation['id']}/resend")
+
+    assert used.status_code == 409
+    assert used.json()["error"]["code"] == "invitation_used"
+    assert foreign.status_code == 404
