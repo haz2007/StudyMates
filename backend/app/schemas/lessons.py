@@ -1,0 +1,67 @@
+from datetime import datetime
+from typing import Annotated, Self
+from uuid import UUID
+
+from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
+
+from app.domain.permissions import Action
+from app.models import LessonFormat, LessonStatus
+from app.services.lessons import LessonView
+
+
+class LessonBookIn(BaseModel):
+    tutoring_id: UUID
+    starts_at: AwareDatetime = Field(
+        description="The lesson lasts as long as agreed for the tutoring"
+    )
+
+
+class LessonRescheduleIn(BaseModel):
+    starts_at: AwareDatetime
+
+
+class LessonCancelIn(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+
+
+class LessonOut(BaseModel):
+    id: UUID
+    tutoring_id: UUID
+    tutor_id: UUID
+    tutor_name: str
+    student_id: UUID
+    student_name: str
+    subject: str
+    starts_at: datetime
+    ends_at: datetime
+    format: LessonFormat
+    status: LessonStatus
+    price_kopecks: int
+    late_cancellation: bool = Field(
+        description="Cancelled by the student's side later than the tutor allows"
+    )
+    cancel_reason: str | None
+    allowed_actions: list[Action] = Field(
+        description="lesson.book: reschedule or cancel; lesson.confirm: confirm a request"
+    )
+
+    @classmethod
+    def of(cls, view: LessonView) -> Self:
+        lesson = view.lesson
+        return cls(
+            id=lesson.id,
+            tutoring_id=lesson.tutoring_id,
+            tutor_id=lesson.tutor_id,
+            tutor_name=view.tutor_name,
+            student_id=lesson.student_id,
+            student_name=view.student_name,
+            subject=view.subject,
+            starts_at=lesson.starts_at,
+            ends_at=lesson.ends_at,
+            format=lesson.lesson_format,
+            status=lesson.status,
+            price_kopecks=lesson.price_kopecks,
+            late_cancellation=lesson.late_cancellation,
+            cancel_reason=lesson.cancel_reason,
+            allowed_actions=view.actions,
+        )

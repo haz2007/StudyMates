@@ -684,6 +684,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Lessons
+         * @description Lessons that overlap [start, end): yours as a tutor and as a student, or a student's.
+         */
+        get: operations["list_lessons_api_lessons_get"];
+        put?: never;
+        /**
+         * Book Lesson
+         * @description Book a lesson. The tutor's own booking is confirmed; a student's or a parent's waits
+         *     for the tutor unless the tutor confirms bookings automatically. 409 `slot_unavailable`:
+         *     the time is not free; 409 `slot_taken`: someone booked it a moment earlier.
+         */
+        post: operations["book_lesson_api_lessons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons/slots/{tutoring_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Booking Slots
+         * @description When a lesson of this tutoring fits for both sides, for the tutor, the student or a
+         *     parent. The tutor's busy time reaches the student's side without titles.
+         */
+        get: operations["booking_slots_api_lessons_slots__tutoring_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons/{lesson_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Lesson */
+        post: operations["confirm_lesson_api_lessons__lesson_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons/{lesson_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Lesson
+         * @description The tutor cancelling a request declines it.
+         */
+        post: operations["cancel_lesson_api_lessons__lesson_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons/{lesson_id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reschedule Lesson */
+        post: operations["reschedule_lesson_api_lessons__lesson_id__reschedule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -715,7 +816,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "student.view" | "student.edit" | "student.schedule" | "student.homework" | "student.finance" | "student.feedback" | "student.invite_guardian" | "student.manage_guardians" | "tutoring.view" | "tutoring.edit" | "tutoring.slots" | "guardian_link.consent" | "guardian_link.edit" | "guardian_link.revoke" | "calendar.view" | "calendar.manage";
+        Action: "student.view" | "student.edit" | "student.schedule" | "student.homework" | "student.finance" | "student.feedback" | "student.invite_guardian" | "student.manage_guardians" | "tutoring.view" | "tutoring.edit" | "tutoring.slots" | "guardian_link.consent" | "guardian_link.edit" | "guardian_link.revoke" | "calendar.view" | "calendar.manage" | "lesson.view" | "lesson.book" | "lesson.confirm";
         /** AddRoleRequest */
         AddRoleRequest: {
             role: components["schemas"]["Role"];
@@ -1288,11 +1389,101 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** LessonBookIn */
+        LessonBookIn: {
+            /**
+             * Tutoring Id
+             * Format: uuid
+             */
+            tutoring_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             * @description The lesson lasts as long as agreed for the tutoring
+             */
+            starts_at: string;
+        };
+        /** LessonCancelIn */
+        LessonCancelIn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /**
          * LessonFormat
          * @enum {string}
          */
         LessonFormat: "online" | "offline";
+        /** LessonOut */
+        LessonOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tutoring Id
+             * Format: uuid
+             */
+            tutoring_id: string;
+            /**
+             * Tutor Id
+             * Format: uuid
+             */
+            tutor_id: string;
+            /** Tutor Name */
+            tutor_name: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Student Name */
+            student_name: string;
+            /** Subject */
+            subject: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            format: components["schemas"]["LessonFormat"];
+            status: components["schemas"]["LessonStatus"];
+            /** Price Kopecks */
+            price_kopecks: number;
+            /**
+             * Late Cancellation
+             * @description Cancelled by the student's side later than the tutor allows
+             */
+            late_cancellation: boolean;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /**
+             * Allowed Actions
+             * @description lesson.book: reschedule or cancel; lesson.confirm: confirm a request
+             */
+            allowed_actions: components["schemas"]["Action"][];
+        };
+        /** LessonRescheduleIn */
+        LessonRescheduleIn: {
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+        };
+        /**
+         * LessonStatus
+         * @enum {string}
+         */
+        LessonStatus: "requested" | "confirmed" | "done" | "cancelled" | "missed";
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -3284,6 +3475,217 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AvailabilityOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_lessons_api_lessons_get: {
+        parameters: {
+            query: {
+                /** @description Inclusive, with a time zone */
+                start: string;
+                /** @description Exclusive, at most 100 days after start */
+                end: string;
+                /** @description One student's lessons */
+                student_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonOut"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    book_lesson_api_lessons_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonBookIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    booking_slots_api_lessons_slots__tutoring_id__get: {
+        parameters: {
+            query: {
+                start: string;
+                /** @description Exclusive, at most 31 days after start */
+                end: string;
+                /** @description Grid of slot starts */
+                step_minutes?: 15 | 30 | 60;
+                /** @description Also explain a lesson starting at this moment */
+                explain_at?: string | null;
+                duration_minutes?: number | null;
+                format?: components["schemas"]["LessonFormat"] | null;
+            };
+            header?: never;
+            path: {
+                tutoring_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilityOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_lesson_api_lessons__lesson_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_lesson_api_lessons__lesson_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reschedule_lesson_api_lessons__lesson_id__reschedule_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonRescheduleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonOut"];
                 };
             };
             /** @description Error */

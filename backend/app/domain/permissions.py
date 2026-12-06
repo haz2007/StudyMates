@@ -46,6 +46,11 @@ class Action(StrEnum):
     CALENDAR_VIEW = "calendar.view"
     CALENDAR_MANAGE = "calendar.manage"
 
+    LESSON_VIEW = "lesson.view"
+    LESSON_BOOK = "lesson.book"
+    """Book, reschedule and cancel lessons of a tutoring."""
+    LESSON_CONFIRM = "lesson.confirm"
+
 
 STUDENT_ACTIONS = tuple(action for action in Action if action.value.startswith("student."))
 GUARDIAN_LINK_ACTIONS = tuple(
@@ -227,6 +232,10 @@ def _can_on_tutoring(user_id: UUID, action: Action, tutoring: TutoringFacts) -> 
             )
         case Action.TUTORING_EDIT:
             return user_id == tutoring.tutor_id
+        case Action.LESSON_VIEW | Action.LESSON_BOOK:
+            return user_id == tutoring.tutor_id or _student_side(user_id, tutoring.student)
+        case Action.LESSON_CONFIRM:
+            return user_id == tutoring.tutor_id
         case Action.TUTORING_SLOTS:
             # The tutor sees the student's timetable anyway. Students and parents get slots
             # when they book lessons, without the tutor's own busy time.
@@ -269,3 +278,11 @@ def _can_on_calendar(user_id: UUID, action: Action, calendar: CalendarFacts) -> 
             )
         case _:
             return False
+
+
+def _student_side(user_id: UUID, student: StudentFacts) -> bool:
+    """The student, or a parent who sees the student's schedule: they book lessons."""
+    if student.user_id == user_id:
+        return True
+    guardian = student.effective_guardian(user_id)
+    return guardian is not None and GuardianPermission.SCHEDULE in guardian.permissions

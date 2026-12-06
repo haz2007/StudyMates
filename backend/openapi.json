@@ -2179,6 +2179,443 @@
           }
         }
       }
+    },
+    "/api/lessons": {
+      "get": {
+        "tags": [
+          "lessons"
+        ],
+        "summary": "List Lessons",
+        "description": "Lessons that overlap [start, end): yours as a tutor and as a student, or a student's.",
+        "operationId": "list_lessons_api_lessons_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Inclusive, with a time zone",
+              "title": "Start"
+            },
+            "description": "Inclusive, with a time zone"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Exclusive, at most 100 days after start",
+              "title": "End"
+            },
+            "description": "Exclusive, at most 100 days after start"
+          },
+          {
+            "name": "student_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One student's lessons",
+              "title": "Student Id"
+            },
+            "description": "One student's lessons"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LessonOut"
+                  },
+                  "title": "Response List Lessons Api Lessons Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "lessons"
+        ],
+        "summary": "Book Lesson",
+        "description": "Book a lesson. The tutor's own booking is confirmed; a student's or a parent's waits\nfor the tutor unless the tutor confirms bookings automatically. 409 `slot_unavailable`:\nthe time is not free; 409 `slot_taken`: someone booked it a moment earlier.",
+        "operationId": "book_lesson_api_lessons_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonBookIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lessons/slots/{tutoring_id}": {
+      "get": {
+        "tags": [
+          "lessons"
+        ],
+        "summary": "Booking Slots",
+        "description": "When a lesson of this tutoring fits for both sides, for the tutor, the student or a\nparent. The tutor's busy time reaches the student's side without titles.",
+        "operationId": "booking_slots_api_lessons_slots__tutoring_id__get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tutoring_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tutoring Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Exclusive, at most 31 days after start",
+              "title": "End"
+            },
+            "description": "Exclusive, at most 31 days after start"
+          },
+          {
+            "name": "step_minutes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                15,
+                30,
+                60
+              ],
+              "type": "integer",
+              "description": "Grid of slot starts",
+              "default": 30,
+              "title": "Step Minutes"
+            },
+            "description": "Grid of slot starts"
+          },
+          {
+            "name": "explain_at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Also explain a lesson starting at this moment",
+              "title": "Explain At"
+            },
+            "description": "Also explain a lesson starting at this moment"
+          },
+          {
+            "name": "duration_minutes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 600,
+                  "minimum": 15
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Minutes"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/LessonFormat"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lessons/{lesson_id}/confirm": {
+      "post": {
+        "tags": [
+          "lessons"
+        ],
+        "summary": "Confirm Lesson",
+        "operationId": "confirm_lesson_api_lessons__lesson_id__confirm_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lesson Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lessons/{lesson_id}/cancel": {
+      "post": {
+        "tags": [
+          "lessons"
+        ],
+        "summary": "Cancel Lesson",
+        "description": "The tutor cancelling a request declines it.",
+        "operationId": "cancel_lesson_api_lessons__lesson_id__cancel_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lesson Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonCancelIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lessons/{lesson_id}/reschedule": {
+      "post": {
+        "tags": [
+          "lessons"
+        ],
+        "summary": "Reschedule Lesson",
+        "operationId": "reschedule_lesson_api_lessons__lesson_id__reschedule_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lesson Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonRescheduleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2271,7 +2708,10 @@
           "guardian_link.edit",
           "guardian_link.revoke",
           "calendar.view",
-          "calendar.manage"
+          "calendar.manage",
+          "lesson.view",
+          "lesson.book",
+          "lesson.confirm"
         ],
         "title": "Action"
       },
@@ -3561,6 +4001,39 @@
         ],
         "title": "InvitationTokenRequest"
       },
+      "LessonBookIn": {
+        "properties": {
+          "tutoring_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tutoring Id"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At",
+            "description": "The lesson lasts as long as agreed for the tutoring"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tutoring_id",
+          "starts_at"
+        ],
+        "title": "LessonBookIn"
+      },
+      "LessonCancelIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "LessonCancelIn"
+      },
       "LessonFormat": {
         "type": "string",
         "enum": [
@@ -3568,6 +4041,130 @@
           "offline"
         ],
         "title": "LessonFormat"
+      },
+      "LessonOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tutoring_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tutoring Id"
+          },
+          "tutor_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tutor Id"
+          },
+          "tutor_name": {
+            "type": "string",
+            "title": "Tutor Name"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Student Id"
+          },
+          "student_name": {
+            "type": "string",
+            "title": "Student Name"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "format": {
+            "$ref": "#/components/schemas/LessonFormat"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LessonStatus"
+          },
+          "price_kopecks": {
+            "type": "integer",
+            "title": "Price Kopecks"
+          },
+          "late_cancellation": {
+            "type": "boolean",
+            "title": "Late Cancellation",
+            "description": "Cancelled by the student's side later than the tutor allows"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "allowed_actions": {
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            },
+            "type": "array",
+            "title": "Allowed Actions",
+            "description": "lesson.book: reschedule or cancel; lesson.confirm: confirm a request"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tutoring_id",
+          "tutor_id",
+          "tutor_name",
+          "student_id",
+          "student_name",
+          "subject",
+          "starts_at",
+          "ends_at",
+          "format",
+          "status",
+          "price_kopecks",
+          "late_cancellation",
+          "cancel_reason",
+          "allowed_actions"
+        ],
+        "title": "LessonOut"
+      },
+      "LessonRescheduleIn": {
+        "properties": {
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "starts_at"
+        ],
+        "title": "LessonRescheduleIn"
+      },
+      "LessonStatus": {
+        "type": "string",
+        "enum": [
+          "requested",
+          "confirmed",
+          "done",
+          "cancelled",
+          "missed"
+        ],
+        "title": "LessonStatus"
       },
       "LoginRequest": {
         "properties": {

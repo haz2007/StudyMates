@@ -3,7 +3,7 @@ from datetime import date, datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, String, func
+from sqlalchemy import CheckConstraint, ForeignKey, String, false, func
 from sqlalchemy.dialects.postgresql import ARRAY, CITEXT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -57,11 +57,18 @@ class User(Base):
 
 class TutorProfile(Base):
     __tablename__ = "tutor_profiles"
+    __table_args__ = (
+        CheckConstraint("late_cancel_hours BETWEEN 0 AND 168", name="late_cancel_hours_range"),
+    )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     subjects: Mapped[list[str]] = mapped_column(ARRAY(String(100)), server_default="{}")
+    auto_confirm: Mapped[bool] = mapped_column(default=False, server_default=false())
+    """Bookings by students and parents are confirmed without the tutor."""
+    late_cancel_hours: Mapped[int] = mapped_column(default=24, server_default="24")
+    """A student's cancellation closer than this to the lesson is a late one."""
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     user: Mapped[User] = relationship(back_populates="tutor_profile", lazy="raise")

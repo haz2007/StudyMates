@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from datetime import timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
@@ -18,11 +18,21 @@ from app.domain.permissions import Action, TutoringFacts, can
 from app.domain.rules import Person, Rule, RuleKind, Side
 from app.domain.schedule import BusyInterval
 from app.domain.slots import SlotQuery, explain, find_slots
-from app.models import BusyBlock, ScheduleSource, SchedulingRule, StudentProfile, TutorStudent, User
+from app.models import (
+    BusyBlock,
+    Lesson,
+    ScheduleSource,
+    SchedulingRule,
+    StudentProfile,
+    TutorStudent,
+    User,
+)
 from app.models.base import utcnow
+from app.models.lesson import ACTIVE_STATUSES
 from app.schemas.availability import (
     AvailabilityOut,
     AvailabilityRequest,
+    ReasonOut,
     SlotSearch,
     TutoringSlotParams,
 )
@@ -93,8 +103,36 @@ def _drafts(rules: Sequence[RuleIn]) -> list[Rule]:
 # The people a lesson needs.
 
 
+async def _lessons(
+    session: AsyncSession, calendar: Calendar, window: Interval, exclude: UUID | None
+) -> tuple[Interval, ...]:
+    """Requested and confirmed lessons of the calendar's owner, as a tutor or a student."""
+    query = select(Lesson.starts_at, Lesson.ends_at).where(
+        Lesson.status.in_(ACTIVE_STATUSES),
+        Lesson.starts_at < window.end + MARGIN,
+        Lesson.ends_at > window.start - MARGIN,
+    )
+    if calendar.user_id is not None:
+        own_profiles = select(StudentProfile.id).where(StudentProfile.user_id == calendar.user_id)
+        query = query.where(
+            or_(Lesson.tutor_id == calendar.user_id, Lesson.student_id.in_(own_profiles))
+        )
+    else:
+        query = query.where(Lesson.student_id == calendar.student_id)
+    if exclude is not None:
+        query = query.where(Lesson.id != exclude)
+    rows = await session.execute(query.order_by(Lesson.starts_at))
+    return tuple(Interval(start, end) for start, end in rows)
+
+
 async def _person(
-    session: AsyncSession, calendar: Calendar, side: Side, window: Interval, rules: list[Rule]
+    session: AsyncSession,
+    calendar: Calendar,
+    side: Side,
+    window: Interval,
+    rules: list[Rule],
+    *,
+    exclude_lesson: UUID | None = None,
 ) -> Person:
     rows = await session.scalars(
         select(BusyBlock)
@@ -118,12 +156,12 @@ async def _person(
         )
         for row in rows
     )
-    # Booked lessons join in stage 4.
-    return Person(side, calendar.timezone, busy=busy, rules=tuple(rules))
+    lessons = await _lessons(session, calendar, window, exclude_lesson)
+    return Person(side, calendar.timezone, busy=busy, rules=tuple(rules), lessons=lessons)
 
 
-async def _tutoring(
-    session: AsyncSession, actor: User, tutoring_id: UUID
+async def load_tutoring(
+    session: AsyncSession, actor: User, tutoring_id: UUID, action: Action = Action.TUTORING_SLOTS
 ) -> tuple[TutorStudent, StudentProfile]:
     tutoring = await session.get(TutorStudent, tutoring_id)
     if tutoring is None:
@@ -133,7 +171,7 @@ async def _tutoring(
     resource = TutoringFacts(tutor_id=tutoring.tutor_id, student=students.facts_for(student))
     require(
         actor.id,
-        Action.TUTORING_SLOTS,
+        action,
         resource,
         visible=can(actor.id, Action.TUTORING_VIEW, resource),
         not_found=tutoring_not_found(),
@@ -182,7 +220,7 @@ async def calendar_availability(
                 "A student can be added only to your own calendar",
                 status_code=422,
             )
-        _, student = await _tutoring(session, actor, data.tutoring_id)
+        _, student = await load_tutoring(session, actor, data.tutoring_id)
         people.append(await _student(session, actor, student, data.window))
     return _search(data, calendar.timezone, people)
 
@@ -191,7 +229,7 @@ async def tutoring_slots(
     session: AsyncSession, actor: User, tutoring_id: UUID, params: TutoringSlotParams
 ) -> AvailabilityOut:
     """Slots of the tutor with this student, by the saved rules of both."""
-    tutoring, student = await _tutoring(session, actor, tutoring_id)
+    tutoring, student = await load_tutoring(session, actor, tutoring_id)
     search = params.with_defaults(tutoring.duration_minutes, tutoring.lesson_format)
     calendar = schedule.own_calendar(actor)
     rules = _saved(await schedule.calendar_rules(session, calendar))
@@ -200,3 +238,67 @@ async def tutoring_slots(
         await _student(session, actor, student, search.window),
     ]
     return _search(search, calendar.timezone, people)
+
+
+async def lesson_sides(
+    session: AsyncSession,
+    actor: User,
+    tutoring: TutorStudent,
+    student: StudentProfile,
+    window: Interval,
+    *,
+    exclude_lesson: UUID | None = None,
+) -> tuple[list[Person], str]:
+    """The tutor and the student by their saved rules, sides as the actor sees them, and the
+    actor's time zone for the slot grid."""
+    tutor = await session.get(User, tutoring.tutor_id)
+    assert tutor is not None
+    tutor_calendar = schedule.own_calendar(tutor)
+    student_calendar = await schedule.calendar_of_student(session, actor, student)
+    is_tutor = actor.id == tutoring.tutor_id
+    people = []
+    for calendar, side in (
+        (tutor_calendar, Side.OWN if is_tutor else Side.PARTNER),
+        (student_calendar, Side.PARTNER if is_tutor else Side.OWN),
+    ):
+        rules = _saved(await schedule.calendar_rules(session, calendar))
+        people.append(
+            await _person(session, calendar, side, window, rules, exclude_lesson=exclude_lesson)
+        )
+    return people, (tutor_calendar if is_tutor else student_calendar).timezone
+
+
+def _without_partner_titles(result: AvailabilityOut) -> AvailabilityOut:
+    """What the tutor is busy with stays the tutor's: a student sees only that it is busy."""
+
+    def scrub(reason: ReasonOut) -> ReasonOut:
+        return reason.model_copy(update={"title": None}) if reason.side == Side.PARTNER else reason
+
+    explanation = result.explanation
+    return result.model_copy(
+        update={
+            "zones": [z.model_copy(update={"reason": scrub(z.reason)}) for z in result.zones],
+            "slots": [
+                s.model_copy(update={"reasons": [scrub(r) for r in s.reasons]})
+                for s in result.slots
+            ],
+            "explanation": None
+            if explanation is None
+            else explanation.model_copy(
+                update={"reasons": [scrub(r) for r in explanation.reasons]}
+            ),
+        }
+    )
+
+
+async def booking_slots(
+    session: AsyncSession, actor: User, tutoring_id: UUID, params: TutoringSlotParams
+) -> AvailabilityOut:
+    """Slots for a lesson of this tutoring for whoever books it: the tutor, the student or a
+    parent. Both sides' busy time, lessons and saved rules count; a student or a parent gets
+    the tutor's side without titles."""
+    tutoring, student = await load_tutoring(session, actor, tutoring_id, Action.LESSON_BOOK)
+    search = params.with_defaults(tutoring.duration_minutes, tutoring.lesson_format)
+    people, timezone = await lesson_sides(session, actor, tutoring, student, search.window)
+    result = _search(search, timezone, people)
+    return result if actor.id == tutoring.tutor_id else _without_partner_titles(result)
