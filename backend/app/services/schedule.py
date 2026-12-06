@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import status
 from sqlalchemy import ColumnElement, func, select
@@ -32,6 +32,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.schemas.schedule import (
+    BusyBlockIn,
     IcsSourceCreate,
     PlaceIn,
     PlaceUpdate,
@@ -326,7 +327,9 @@ async def delete_place(session: AsyncSession, actor: User, place_id: UUID) -> No
 
 async def _check_source_limit(session: AsyncSession, calendar: Calendar) -> None:
     count = await session.scalar(
-        select(func.count()).select_from(ScheduleSource).where(calendar.where(ScheduleSource))
+        select(func.count())
+        .select_from(ScheduleSource)
+        .where(calendar.where(ScheduleSource), ScheduleSource.kind != SourceKind.MANUAL)
     )
     if (count or 0) >= MAX_SOURCES:
         raise ConflictError("too_many_sources", f"At most {MAX_SOURCES} schedule sources")
@@ -560,3 +563,66 @@ async def sync_now(
     )
     await session.commit()
     return await _reload(session, source.id), calendar
+
+
+MANUAL_SOURCE_NAME = "Разовые дела"
+
+
+def block_not_found() -> NotFoundError:
+    return NotFoundError("busy_block_not_found", "Busy block not found")
+
+
+async def add_busy_block(
+    session: AsyncSession, actor: User, student_id: UUID | None, data: BusyBlockIn
+) -> BusyBlock:
+    """One-off busy time typed in by hand. The calendar's hand-made source is created on
+    first use and does not count towards the limit of sources."""
+    calendar = await calendar_for(session, actor, student_id, Action.CALENDAR_MANAGE)
+    source = await session.scalar(
+        select(ScheduleSource).where(
+            calendar.where(ScheduleSource), ScheduleSource.kind == SourceKind.MANUAL
+        )
+    )
+    if source is None:
+        source = ScheduleSource(
+            kind=SourceKind.MANUAL,
+            name=MANUAL_SOURCE_NAME,
+            timezone=calendar.timezone,
+            entries=[],
+            breaks=[],
+            **owner_fields(calendar),
+        )
+        session.add(source)
+        await session.flush()
+    block_id = uuid4()
+    block = BusyBlock(
+        id=block_id,
+        source_id=source.id,
+        occurrence_key=f"manual:{block_id}",
+        starts_at=data.starts_at,
+        ends_at=data.ends_at,
+        title=data.title or "Занят",
+    )
+    session.add(block)
+    await session.flush()
+    _audit(session, actor, calendar, "busy_block.created", "busy_block", block.id)
+    await session.commit()
+    return block
+
+
+async def delete_busy_block(session: AsyncSession, actor: User, block_id: UUID) -> None:
+    """Only blocks typed in by hand: imported classes change in their own source."""
+    block = await session.get(BusyBlock, block_id)
+    if block is None:
+        raise block_not_found()
+    source = await session.scalar(load_source_query(block.source_id))
+    if source is None:
+        raise block_not_found()
+    calendar = await _calendar_of(session, actor, source, Action.CALENDAR_MANAGE, block_not_found())
+    if source.kind is not SourceKind.MANUAL:
+        raise ConflictError(
+            "not_a_manual_block", "Only busy time added by hand can be removed here"
+        )
+    await session.delete(block)
+    _audit(session, actor, calendar, "busy_block.deleted", "busy_block", block_id)
+    await session.commit()

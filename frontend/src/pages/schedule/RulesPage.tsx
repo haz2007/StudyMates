@@ -157,7 +157,7 @@ function RulesEditor({
   const tutoring = tutorings.data?.find((item) => item.id === tutoringId);
 
   // This week until the calendar says otherwise: the preview runs on the rules tab too.
-  const [range, setRange] = useState<BusyRange | null>(thisWeek);
+  const [range, setRange] = useState<BusyRange | null>(comingWeek);
   // Unset: the length and format agreed with the chosen student, or an hour online.
   const [durationChoice, setDuration] = useState<number | null>(null);
   const [formatChoice, setFormat] = useState<LessonFormat | null>(null);
@@ -413,10 +413,10 @@ function RulesEditor({
 }
 
 /** Monday to Monday around today, in local time: the week the calendar opens on. */
-function thisWeek(): BusyRange {
+/** Today and six days on: on a Sunday the preview still has a week ahead of it. */
+function comingWeek(): BusyRange {
   const start = new Date();
   start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
   const end = new Date(start);
   end.setDate(end.getDate() + 7);
   return { start: start.toISOString(), end: end.toISOString() };

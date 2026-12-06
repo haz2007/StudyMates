@@ -23,6 +23,7 @@ export const SOURCE_KIND_LABELS: Record<SourceOut["kind"], string> = {
   template: "Шаблон пар",
   ics_url: "Календарь по ссылке",
   ics_file: "Импорт из файла",
+  manual: "Разовые дела",
 };
 
 /** Why the last sync of a source failed (the code is stored on the source). */

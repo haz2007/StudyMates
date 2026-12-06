@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
   AvailabilityOut,
@@ -91,7 +91,15 @@ function previews(calls: Call[]): AvailabilityRequest[] {
 }
 
 describe("rules and free time", () => {
+  // A Wednesday morning: "tomorrow" in the fixtures stays in the calendar's week,
+  // whatever day the tests run on. Only Date is faked, timers stay real.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 9, 8));
+  });
+
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 

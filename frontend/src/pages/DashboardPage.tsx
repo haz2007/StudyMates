@@ -62,7 +62,9 @@ export function DashboardPage() {
       invitation.kind === "guardian" &&
       invitation.student_id === me.student?.id,
   ).length;
-  const sources = calendar.data?.sources;
+  const sources = calendar.data?.sources.filter(
+    (source) => source.kind !== "manual",
+  );
   const rules = calendar.data?.rules;
   const guardians = student.data?.guardians;
 

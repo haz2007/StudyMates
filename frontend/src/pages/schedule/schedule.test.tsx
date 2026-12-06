@@ -325,4 +325,73 @@ describe("schedule", () => {
       screen.queryByRole("link", { name: /Добавить шаблон/ }),
     ).not.toBeInTheDocument();
   });
+
+  it("closes time by hand and removes it again", async () => {
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    tomorrow.setHours(15, 0, 0, 0);
+    const dentist = {
+      id: "block-1",
+      source_id: "manual-1",
+      starts_at: tomorrow.toISOString(),
+      ends_at: new Date(tomorrow.getTime() + 60 * 60 * 1000).toISOString(),
+      title: "Стоматолог",
+      location: null,
+      place_id: null,
+      online: false,
+    };
+    const { calls } = mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/schedule": {
+        body: calendar({
+          sources: [
+            source(),
+            source({ id: "manual-1", kind: "manual", name: "Разовые дела" }),
+          ],
+        }),
+      },
+      "GET /api/schedule/busy": { body: [...BUSY, dentist] },
+      "POST /api/schedule/blocks": (body) => ({
+        status: 201,
+        body: { ...dentist, id: "block-2", ...(body as object) },
+      }),
+      "DELETE /api/schedule/blocks/block-1": { status: 204 },
+    });
+    const { user } = renderApp("/app/schedule");
+
+    const list = await screen.findByRole("list", {
+      name: "Разовые дела впереди",
+    });
+    expect(within(list).getByText("Стоматолог")).toBeInTheDocument();
+    // The hand-made source is not one of the imports.
+    expect(screen.getByRole("tab", { name: /Источники/ })).toHaveTextContent(
+      /^Источники1$/,
+    );
+
+    await user.type(screen.getByLabelText("Что за дело"), "Поездка");
+    await user.click(screen.getByRole("button", { name: "Закрыть это время" }));
+    await waitFor(() =>
+      expect(calls.some((call) => call.path === "/api/schedule/blocks")).toBe(
+        true,
+      ),
+    );
+    const sent = calls.find((call) => call.path === "/api/schedule/blocks")
+      ?.body as { title: string; starts_at: string; ends_at: string };
+    expect(sent.title).toBe("Поездка");
+    expect(Date.parse(sent.ends_at) - Date.parse(sent.starts_at)).toBe(
+      2 * 60 * 60 * 1000,
+    );
+
+    await user.click(
+      within(list).getByRole("button", { name: "Убрать «Стоматолог»" }),
+    );
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (call) =>
+            call.method === "DELETE" &&
+            call.path === "/api/schedule/blocks/block-1",
+        ),
+      ).toBe(true),
+    );
+  });
 });

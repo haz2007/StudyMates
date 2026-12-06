@@ -33,6 +33,7 @@ export type CalendarOut = Schemas["CalendarOut"];
 export type SourceOut = Schemas["SourceOut"];
 export type PlaceOut = Schemas["PlaceOut"];
 export type BusyBlockOut = Schemas["BusyBlockOut"];
+export type BusyBlockIn = Schemas["BusyBlockIn"];
 export type TemplateIn = Schemas["TemplateIn"];
 export type TemplateEntryIn = Schemas["TemplateEntryIn"];
 export type BreakIn = Schemas["BreakIn"];

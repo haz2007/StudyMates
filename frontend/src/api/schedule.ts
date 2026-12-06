@@ -10,6 +10,7 @@ import { api } from "./client";
 import { unwrap } from "./errors";
 import type {
   AvailabilityRequest,
+  BusyBlockIn,
   IcsSourceCreate,
   RuleIn,
   SourceUpdate,
@@ -126,6 +127,28 @@ export function useSyncSource() {
     unwrap(
       api.POST("/api/schedule/sources/{source_id}/sync", {
         params: { path: { source_id: id } },
+      }),
+    ),
+  );
+}
+
+/** Busy time typed in by hand: closes the time for lessons. */
+export function useAddBlock(studentId: CalendarOwner) {
+  return useScheduleMutation((body: BusyBlockIn) =>
+    unwrap(
+      api.POST("/api/schedule/blocks", {
+        params: { query: query(studentId) },
+        body,
+      }),
+    ),
+  );
+}
+
+export function useDeleteBlock() {
+  return useScheduleMutation((id: string) =>
+    unwrap(
+      api.DELETE("/api/schedule/blocks/{block_id}", {
+        params: { path: { block_id: id } },
       }),
     ),
   );

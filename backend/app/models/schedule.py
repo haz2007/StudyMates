@@ -34,6 +34,8 @@ class SourceKind(StrEnum):
     TEMPLATE = "template"
     ICS_URL = "ics_url"
     ICS_FILE = "ics_file"
+    MANUAL = "manual"
+    """One-off busy time typed in by hand («к врачу во вторник»): one per calendar."""
 
 
 class CalendarOwned:

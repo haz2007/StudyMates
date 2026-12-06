@@ -247,6 +247,29 @@ class BusyBlockOut(BaseModel):
         )
 
 
+MAX_MANUAL_BLOCK_DAYS = 92
+
+
+class BusyBlockIn(BaseModel):
+    """Busy time typed in by hand: a doctor's appointment, a trip, a holiday."""
+
+    title: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    starts_at: datetime = Field(description="With a time zone")
+    ends_at: datetime = Field(
+        description=f"After starts_at, at most {MAX_MANUAL_BLOCK_DAYS} days later"
+    )
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if self.starts_at.tzinfo is None or self.ends_at.tzinfo is None:
+            raise ValueError("starts_at and ends_at need a time zone")
+        if self.ends_at <= self.starts_at:
+            raise ValueError("ends_at must be after starts_at")
+        if self.ends_at - self.starts_at > timedelta(days=MAX_MANUAL_BLOCK_DAYS):
+            raise ValueError(f"A block is at most {MAX_MANUAL_BLOCK_DAYS} days long")
+        return self
+
+
 def check_busy_range(start: datetime, end: datetime) -> None:
     if start.tzinfo is None or end.tzinfo is None:
         raise ValueError("start and end need a time zone, e.g. 2026-09-01T00:00:00Z")

@@ -14,6 +14,7 @@ import { allows } from "@/lib/permissions";
 
 import { AddIcsCard } from "./AddIcsCard";
 import { PlacesCard } from "./PlacesCard";
+import { ManualBlocksCard } from "./ManualBlocksCard";
 import { SourcesCard } from "./SourcesCard";
 
 // FullCalendar is large: it loads only when a calendar is opened.
@@ -62,6 +63,9 @@ export function SchedulePage() {
 
   const { sources, places, subjects, allowed_actions } = calendar.data;
   const canManage = allows(allowed_actions, "calendar.manage");
+  // Blocks typed in by hand have their own card; the sources tab lists imports.
+  const imported = sources.filter((source) => source.kind !== "manual");
+  const manualSource = sources.find((source) => source.kind === "manual");
   const title = student.data
     ? `Расписание: ${student.data.full_name}`
     : studentId
@@ -94,27 +98,37 @@ export function SchedulePage() {
             id: "calendar",
             label: "Календарь",
             content: (
-              <Card>
-                <CardContent>
-                  <Suspense fallback={<Loading label="Загружаем календарь…" />}>
-                    <BusyCalendar
-                      studentId={studentId}
-                      subjects={subjects}
-                      places={places}
-                    />
-                  </Suspense>
-                </CardContent>
-              </Card>
+              <>
+                <Card>
+                  <CardContent>
+                    <Suspense
+                      fallback={<Loading label="Загружаем календарь…" />}
+                    >
+                      <BusyCalendar
+                        studentId={studentId}
+                        subjects={subjects}
+                        places={places}
+                      />
+                    </Suspense>
+                  </CardContent>
+                </Card>
+                {canManage ? (
+                  <ManualBlocksCard
+                    studentId={studentId}
+                    sourceId={manualSource?.id}
+                  />
+                ) : null}
+              </>
             ),
           },
           {
             id: "sources",
             label: "Источники",
-            badge: <TabCount value={sources.length} />,
+            badge: <TabCount value={imported.length} />,
             content: (
               <>
                 <SourcesCard
-                  sources={sources}
+                  sources={imported}
                   studentId={studentId}
                   canManage={canManage}
                 />

@@ -1,4 +1,11 @@
-import { CalendarClock, Link2, RefreshCw, Trash2, Upload } from "lucide-react";
+import {
+  CalendarClock,
+  CalendarX,
+  Link2,
+  RefreshCw,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -28,6 +35,7 @@ const KIND_ICONS = {
   template: CalendarClock,
   ics_url: Link2,
   ics_file: Upload,
+  manual: CalendarX,
 } as const;
 
 function SourceDetails({ source }: { source: SourceOut }) {

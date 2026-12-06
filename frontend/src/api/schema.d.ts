@@ -439,6 +439,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedule/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Busy Block
+         * @description Busy time typed in by hand («к врачу во вторник»): closes the time for lessons.
+         */
+        post: operations["add_busy_block_api_schedule_blocks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/blocks/{block_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Busy Block
+         * @description Removes busy time added by hand; imported classes are refused.
+         */
+        delete: operations["delete_busy_block_api_schedule_blocks__block_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schedule/places": {
         parameters: {
             query?: never;
@@ -809,6 +849,29 @@ export interface components {
              * @enum {string}
              */
             kind: "buffer";
+        };
+        /**
+         * BusyBlockIn
+         * @description Busy time typed in by hand: a doctor's appointment, a trip, a holiday.
+         */
+        BusyBlockIn: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Starts At
+             * Format: date-time
+             * @description With a time zone
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             * @description After starts_at, at most 92 days later
+             */
+            ends_at: string;
         };
         /** BusyBlockOut */
         BusyBlockOut: {
@@ -1421,7 +1484,7 @@ export interface components {
          * SourceKind
          * @enum {string}
          */
-        SourceKind: "template" | "ics_url" | "ics_file";
+        SourceKind: "template" | "ics_url" | "ics_file" | "manual";
         /** SourceOut */
         SourceOut: {
             /**
@@ -2730,6 +2793,71 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BusyBlockOut"][];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_busy_block_api_schedule_blocks_post: {
+        parameters: {
+            query?: {
+                /** @description A student's calendar instead of your own */
+                student_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusyBlockIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusyBlockOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_busy_block_api_schedule_blocks__block_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

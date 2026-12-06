@@ -228,6 +228,9 @@ async def sync_source(
     blocks stay, and SyncFailed is raised; the caller commits either way.
     """
     now = utcnow()
+    if source.kind is SourceKind.MANUAL:
+        # Typed in by hand: nothing to expand, the blocks themselves are the source.
+        return SyncChanges(0, 0, 0, 0, False)
     start, end = sync_window(now)
     source.last_attempt_at = now
     try:
@@ -262,6 +265,7 @@ async def due_source_ids(session: AsyncSession, now: datetime | None = None) -> 
     rows = await session.scalars(
         select(ScheduleSource.id)
         .where(
+            ScheduleSource.kind != SourceKind.MANUAL,
             or_(
                 never,
                 and_(
@@ -272,7 +276,7 @@ async def due_source_ids(session: AsyncSession, now: datetime | None = None) -> 
                     ScheduleSource.kind != SourceKind.ICS_URL,
                     ScheduleSource.last_attempt_at < daily_due,
                 ),
-            )
+            ),
         )
         .order_by(ScheduleSource.last_attempt_at.nulls_first())
     )

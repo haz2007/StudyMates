@@ -1340,6 +1340,116 @@
         }
       }
     },
+    "/api/schedule/blocks": {
+      "post": {
+        "tags": [
+          "schedule"
+        ],
+        "summary": "Add Busy Block",
+        "description": "Busy time typed in by hand («к врачу во вторник»): closes the time for lessons.",
+        "operationId": "add_busy_block_api_schedule_blocks_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A student's calendar instead of your own",
+              "title": "Student Id"
+            },
+            "description": "A student's calendar instead of your own"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusyBlockIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusyBlockOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedule/blocks/{block_id}": {
+      "delete": {
+        "tags": [
+          "schedule"
+        ],
+        "summary": "Delete Busy Block",
+        "description": "Removes busy time added by hand; imported classes are refused.",
+        "operationId": "delete_busy_block_api_schedule_blocks__block_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Block Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/schedule/places": {
       "post": {
         "tags": [
@@ -2444,6 +2554,35 @@
         ],
         "title": "BufferRule",
         "description": "After a busy block: time to rest or get home before a lesson."
+      },
+      "BusyBlockIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title",
+            "default": ""
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At",
+            "description": "With a time zone"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At",
+            "description": "After starts_at, at most 92 days later"
+          }
+        },
+        "type": "object",
+        "required": [
+          "starts_at",
+          "ends_at"
+        ],
+        "title": "BusyBlockIn",
+        "description": "Busy time typed in by hand: a doctor's appointment, a trip, a holiday."
       },
       "BusyBlockOut": {
         "properties": {
@@ -3924,7 +4063,8 @@
         "enum": [
           "template",
           "ics_url",
-          "ics_file"
+          "ics_file",
+          "manual"
         ],
         "title": "SourceKind"
       },

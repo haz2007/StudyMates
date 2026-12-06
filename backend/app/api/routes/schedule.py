@@ -14,6 +14,7 @@ from app.models import ScheduleSource, User
 from app.schemas.availability import AvailabilityOut, AvailabilityRequest
 from app.schemas.rules import RuleIn, RulesIn, rule_of
 from app.schemas.schedule import (
+    BusyBlockIn,
     BusyBlockOut,
     CalendarOut,
     IcsSourceCreate,
@@ -72,6 +73,21 @@ async def list_busy(
         raise AppError("invalid_range", str(error), status_code=422) from error
     blocks = await schedule.list_busy(session, user, student_id, start, end)
     return [BusyBlockOut.of(block) for block in blocks]
+
+
+@router.post("/blocks", status_code=status.HTTP_201_CREATED)
+async def add_busy_block(
+    body: BusyBlockIn, user: CurrentUser, session: SessionDep, student_id: StudentQuery = None
+) -> BusyBlockOut:
+    """Busy time typed in by hand («к врачу во вторник»): closes the time for lessons."""
+    return BusyBlockOut.of(await schedule.add_busy_block(session, user, student_id, body))
+
+
+@router.delete("/blocks/{block_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_busy_block(block_id: UUID, user: CurrentUser, session: SessionDep) -> Response:
+    """Removes busy time added by hand; imported classes are refused."""
+    await schedule.delete_busy_block(session, user, block_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/places", status_code=status.HTTP_201_CREATED)
