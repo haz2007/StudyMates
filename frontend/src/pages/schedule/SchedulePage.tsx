@@ -4,12 +4,13 @@ import { Link, useParams } from "react-router";
 
 import { ApiError } from "@/api/errors";
 import { useCalendar } from "@/api/schedule";
-import { useStudent } from "@/api/students";
+import { useStudent, useTutorStudents } from "@/api/students";
 import { PageHeader } from "@/components/AppLayout";
 import { EmptyState, Loading, QueryError } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { TabCount, Tabs } from "@/components/ui/tabs";
+import { useCurrentUser } from "@/features/currentUser";
 import { allows } from "@/lib/permissions";
 
 import { AddIcsCard } from "./AddIcsCard";
@@ -32,6 +33,19 @@ export function SchedulePage() {
   const { studentId } = useParams();
   const calendar = useCalendar(studentId);
   const [picked, setPicked] = useState<{ start: Date; end: Date }>();
+  const me = useCurrentUser();
+  // Your own schedule shows your students too: one place to see everyone.
+  const tutorings = useTutorStudents(
+    me.roles.includes("tutor") && studentId === undefined,
+  );
+  const students = [
+    ...new Map(
+      (tutorings.data ?? []).map((item) => [
+        item.student.id,
+        { id: item.student.id, name: item.student.full_name },
+      ]),
+    ).values(),
+  ];
   const student = useStudent(studentId);
 
   const back = studentId ? (
@@ -109,6 +123,7 @@ export function SchedulePage() {
                         studentId={studentId}
                         subjects={subjects}
                         places={places}
+                        students={studentId ? undefined : students}
                         onSelect={
                           canManage
                             ? (start, end) => setPicked({ start, end })

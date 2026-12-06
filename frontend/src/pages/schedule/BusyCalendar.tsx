@@ -5,9 +5,15 @@ import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import { useMemo, useState } from "react";
 
-import { useBusy, type BusyRange, type CalendarOwner } from "@/api/schedule";
+import {
+  useBusy,
+  useStudentsBusy,
+  type BusyRange,
+  type CalendarOwner,
+} from "@/api/schedule";
 import type { PlaceOut } from "@/api/types";
 import { QueryError } from "@/components/states";
+import { Button } from "@/components/ui/button";
 import {
   classColors,
   lighten,
@@ -18,6 +24,14 @@ import { browserTimeZone } from "@/lib/format";
 
 import { useDayView } from "./calendarNow";
 import { CalendarLegend } from "./CalendarLegend";
+
+// Students' busy time: grey with stripes, so it never reads as one of your classes.
+const STRIPES =
+  "repeating-linear-gradient(135deg, rgb(255 255 255 / 0.35) 0 3px, transparent 3px 7px)";
+const STUDENTS_LEGEND = {
+  label: "Занятость учеников",
+  style: { backgroundColor: NEUTRAL, backgroundImage: STRIPES },
+};
 
 const LEGEND = [
   { label: "Очно", style: { backgroundColor: NEUTRAL } },
@@ -36,15 +50,24 @@ export function BusyCalendar({
   subjects,
   places,
   onSelect,
+  students = [],
 }: {
   studentId: CalendarOwner;
   subjects: string[];
   places: PlaceOut[];
   /** Time picked with the mouse; without it the calendar only shows. */
   onSelect?: (start: Date, end: Date) => void;
+  /** A tutor's students: their busy time is drawn over your own, each can be hidden. */
+  students?: { id: string; name: string }[];
 }) {
   const [range, setRange] = useState<BusyRange | null>(null);
   const busy = useBusy(studentId, range);
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const shown = students.filter((student) => !hidden.has(student.id));
+  const others = useStudentsBusy(
+    shown.map((student) => student.id),
+    range,
+  );
   const dayView = useDayView();
   // When the page opened: classes that ended before it are drawn pale.
   const [now] = useState(() => Date.now());
@@ -73,10 +96,63 @@ export function BusyCalendar({
     });
   }, [busy.data, subjects, places, now]);
 
+  const studentEvents = shown.flatMap((student, index) =>
+    (others[index]?.data ?? []).map((block) => {
+      const colors = classColors(
+        NEUTRAL,
+        block.online,
+        Date.parse(block.ends_at) <= now,
+      );
+      return {
+        id: `${student.id}:${block.id}`,
+        title: `${student.name}: ${block.title || "Занято"}`,
+        start: block.starts_at,
+        end: block.ends_at,
+        ...colors,
+        classNames: [...(colors.classNames ?? []), "sm-hatch"],
+        extendedProps: { where: "" },
+      };
+    }),
+  );
+
+  function toggle(id: string) {
+    setHidden((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
   return (
     <div className="flex flex-col gap-3">
       {busy.error ? (
         <QueryError error={busy.error} onRetry={() => void busy.refetch()} />
+      ) : null}
+      {students.length > 0 ? (
+        <div
+          role="group"
+          aria-label="Чья занятость на календаре"
+          className="flex flex-wrap items-center gap-2"
+        >
+          <span className="text-sm font-semibold text-ink-muted">
+            Ученики на календаре:
+          </span>
+          {students.map((student) => {
+            const on = !hidden.has(student.id);
+            return (
+              <Button
+                key={student.id}
+                size="sm"
+                variant={on ? "default" : "outline"}
+                aria-pressed={on}
+                onClick={() => toggle(student.id)}
+              >
+                {student.name}
+              </Button>
+            );
+          })}
+        </div>
       ) : null}
       <FullCalendar
         plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}
@@ -98,7 +174,7 @@ export function BusyCalendar({
         }}
         // Classes at the same time stand side by side instead of piling up.
         slotEventOverlap={false}
-        events={events}
+        events={[...events, ...studentEvents]}
         eventDidMount={({ el, event }) => {
           const where = event.extendedProps.where as string;
           el.title = where ? `${event.title} — ${where}` : event.title;
@@ -114,7 +190,7 @@ export function BusyCalendar({
       />
       <CalendarLegend
         note="У каждого предмета свой цвет, прошедшие пары бледнее."
-        items={LEGEND}
+        items={students.length > 0 ? [...LEGEND, STUDENTS_LEGEND] : LEGEND}
       />
       <p className="text-xs text-ink-muted">
         Время показано в часовом поясе {browserTimeZone()}.

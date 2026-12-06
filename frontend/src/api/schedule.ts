@@ -1,6 +1,7 @@
 import {
   keepPreviousData,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -54,6 +55,22 @@ export function useBusy(studentId: CalendarOwner, range: BusyRange | null) {
     enabled: range !== null,
     // Keep the old week on screen while the next one loads.
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Busy blocks of several students at once: the tutor's overview of everyone. */
+export function useStudentsBusy(studentIds: string[], range: BusyRange | null) {
+  return useQueries({
+    queries: studentIds.map((id) => ({
+      queryKey: [...calendarKey(id), "busy", range] as const,
+      queryFn: () =>
+        unwrap(
+          api.GET("/api/schedule/busy", {
+            params: { query: { student_id: id, ...range! } },
+          }),
+        ),
+      enabled: range !== null,
+    })),
   });
 }
 

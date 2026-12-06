@@ -394,4 +394,37 @@ describe("schedule", () => {
       ).toBe(true),
     );
   });
+
+  it("a tutor sees the students' busy time in their own schedule", async () => {
+    mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/schedule": { body: calendar() },
+      "GET /api/schedule/busy": { body: BUSY },
+      "GET /api/tutor/students": {
+        body: [
+          {
+            id: "tutoring-1",
+            subject: "Математика",
+            price_kopecks: 150000,
+            duration_minutes: 60,
+            format: "online",
+            created_at: "2026-12-01T00:00:00Z",
+            student: { id: "student-1", full_name: "Иван", has_account: true },
+          },
+        ],
+      },
+    });
+    const { user } = renderApp("/app/schedule");
+
+    const toggle = await screen.findByRole("button", { name: "Иван" });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect((await screen.findAllByText(/^Иван: /)).length).toBeGreaterThan(0);
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await waitFor(() =>
+      expect(screen.queryAllByText(/^Иван: /)).toHaveLength(0),
+    );
+  });
 });
