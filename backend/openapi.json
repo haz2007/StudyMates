@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "StudyMates API",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "paths": {
     "/api/health": {
@@ -4235,6 +4235,11 @@
             ],
             "title": "Cancel Reason"
           },
+          "conflict": {
+            "type": "boolean",
+            "title": "Conflict",
+            "description": "Busy time of either side now overlaps this lesson ahead: move it"
+          },
           "allowed_actions": {
             "items": {
               "$ref": "#/components/schemas/Action"
@@ -4261,6 +4266,7 @@
           "price_kopecks",
           "late_cancellation",
           "cancel_reason",
+          "conflict",
           "allowed_actions"
         ],
         "title": "LessonOut"

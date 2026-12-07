@@ -48,6 +48,9 @@ class LessonOut(BaseModel):
         description="Cancelled by the student's side later than the tutor allows"
     )
     cancel_reason: str | None
+    conflict: bool = Field(
+        description="Busy time of either side now overlaps this lesson ahead: move it"
+    )
     allowed_actions: list[Action] = Field(
         description="lesson.book: reschedule or cancel; lesson.confirm: confirm a request"
     )
@@ -71,6 +74,7 @@ class LessonOut(BaseModel):
             price_kopecks=lesson.price_kopecks,
             late_cancellation=lesson.late_cancellation,
             cancel_reason=lesson.cancel_reason,
+            conflict=view.conflict,
             allowed_actions=view.actions,
         )
 

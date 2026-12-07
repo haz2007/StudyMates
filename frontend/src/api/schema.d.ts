@@ -1512,6 +1512,11 @@ export interface components {
             /** Cancel Reason */
             cancel_reason: string | null;
             /**
+             * Conflict
+             * @description Busy time of either side now overlaps this lesson ahead: move it
+             */
+            conflict: boolean;
+            /**
              * Allowed Actions
              * @description lesson.book: reschedule or cancel; lesson.confirm: confirm a request
              */

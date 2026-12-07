@@ -27,6 +27,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { preferredRole, ROLES } from "@/features/activeRole";
 import { useCurrentUser } from "@/features/currentUser";
 import { plural, ROLE_LABELS } from "@/lib/format";
+import { lessonWhen } from "@/lib/lessons";
 import { allows } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
@@ -88,6 +89,16 @@ export function DashboardPage() {
       text: "Выберите, кто вы в StudyMates: репетитор, ученик или родитель.",
       to: "/app/profile",
       action: "Выбрать роль",
+    });
+  }
+  const conflicts = upcoming.filter((lesson) => lesson.conflict);
+  for (const lesson of conflicts.slice(0, 3)) {
+    todos.push({
+      id: `conflict-${lesson.id}`,
+      text: `Занятие ${lessonWhen(lesson)} (${lesson.subject}) пересекается с новым расписанием: его стоит перенести.`,
+      to: `/app/lessons/book/${lesson.tutoring_id}?student=${lesson.student_id}&reschedule=${lesson.id}`,
+      action: "Перенести",
+      urgent: true,
     });
   }
   if (requests > 0) {

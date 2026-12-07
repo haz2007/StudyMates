@@ -109,6 +109,9 @@ export function LessonsCard({
                   </span>
                   <Badge tone={status.tone}>{status.label}</Badge>
                   {lesson.series_id ? <Badge>каждую неделю</Badge> : null}
+                  {lesson.conflict ? (
+                    <Badge tone="danger">пересекается с расписанием</Badge>
+                  ) : null}
                   {lesson.late_cancellation ? (
                     <Badge tone="danger">поздняя отмена</Badge>
                   ) : null}
@@ -173,7 +176,11 @@ export function LessonsCard({
                         Подтвердить
                       </Button>
                     ) : null}
-                    <Button asChild size="sm" variant="outline">
+                    <Button
+                      asChild
+                      size="sm"
+                      variant={lesson.conflict ? "default" : "outline"}
+                    >
                       <Link
                         to={`/app/lessons/book/${lesson.tutoring_id}?student=${lesson.student_id}&reschedule=${lesson.id}`}
                       >

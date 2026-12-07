@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Select, or_, select
+from sqlalchemy import ColumnElement, Select, and_, exists, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,10 +15,12 @@ from app.domain.intervals import Interval
 from app.domain.permissions import Action, TutoringFacts, can
 from app.domain.slots import explain
 from app.models import (
+    BusyBlock,
     Lesson,
     LessonFormat,
     LessonSeries,
     LessonStatus,
+    ScheduleSource,
     StudentProfile,
     TutorProfile,
     TutorStudent,
@@ -37,16 +39,39 @@ class LessonView:
     tutor_name: str
     student_name: str
     actions: list[Action]
+    conflict: bool = False
+    """Classes or other busy time of either side now overlap this lesson."""
 
 
 def lesson_not_found() -> NotFoundError:
     return NotFoundError("lesson_not_found", "Lesson not found")
 
 
-def _query() -> Select[Lesson, str, str, str]:
-    """A lesson with its subject and both names."""
+def _conflict() -> ColumnElement[bool]:
+    """Busy time of the tutor or the student overlaps the lesson: classes moved onto it,
+    a feed brought new events, someone closed that time by hand."""
+    overlaps = and_(BusyBlock.starts_at < Lesson.ends_at, BusyBlock.ends_at > Lesson.starts_at)
+    owners = or_(
+        ScheduleSource.user_id == Lesson.tutor_id,
+        ScheduleSource.student_id == Lesson.student_id,
+        and_(
+            StudentProfile.user_id.is_not(None),
+            ScheduleSource.user_id == StudentProfile.user_id,
+        ),
+    )
+    return exists().where(BusyBlock.source_id == ScheduleSource.id, owners, overlaps)
+
+
+def _query() -> Select[Lesson, str, str, str, bool]:
+    """A lesson with its subject, both names and whether busy time now overlaps it."""
     return (
-        select(Lesson, TutorStudent.subject, User.full_name, StudentProfile.full_name)
+        select(
+            Lesson,
+            TutorStudent.subject,
+            User.full_name,
+            StudentProfile.full_name,
+            _conflict().label("conflict"),
+        )
         .join(TutorStudent, TutorStudent.id == Lesson.tutoring_id)
         .join(User, User.id == Lesson.tutor_id)
         .join(StudentProfile, StudentProfile.id == Lesson.student_id)
@@ -68,12 +93,17 @@ def _actions(actor: User, lesson: Lesson, facts: TutoringFacts) -> list[Action]:
     return actions
 
 
+def _live(lesson: Lesson, conflict: bool) -> bool:
+    """A conflict matters for a lesson still ahead that holds its time."""
+    return bool(conflict) and lesson.status in ACTIVE_STATUSES and lesson.ends_at > utcnow()
+
+
 async def _view(session: AsyncSession, actor: User, lesson_id: UUID) -> LessonView:
     row = (await session.execute(_query().where(Lesson.id == lesson_id))).one()
-    lesson, subject, tutor_name, student_name = row
+    lesson, subject, tutor_name, student_name, conflict = row
     await session.refresh(lesson)
     actions = _actions(actor, lesson, await _facts(session, lesson))
-    return LessonView(lesson, subject, tutor_name, student_name, actions)
+    return LessonView(lesson, subject, tutor_name, student_name, actions, _live(lesson, conflict))
 
 
 async def _lesson_for(
@@ -264,14 +294,15 @@ async def list_lessons(
     student_ids = list({row[0].student_id for row in rows})
     profiles = await students.load_students(session, student_ids)
     views: list[LessonView] = []
-    for lesson, subject, tutor_name, student_name in rows:
+    for lesson, subject, tutor_name, student_name, conflict in rows:
         facts = TutoringFacts(
             tutor_id=lesson.tutor_id, student=students.facts_for(profiles[lesson.student_id])
         )
         # Another tutor of the student sees the timetable, not this tutor's lessons.
         if can(actor.id, Action.LESSON_VIEW, facts):
             actions = _actions(actor, lesson, facts)
-            views.append(LessonView(lesson, subject, tutor_name, student_name, actions))
+            live = _live(lesson, conflict)
+            views.append(LessonView(lesson, subject, tutor_name, student_name, actions, live))
     return views
 
 

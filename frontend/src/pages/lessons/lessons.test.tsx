@@ -29,6 +29,7 @@ function lesson(overrides: Partial<LessonOut> = {}): LessonOut {
     price_kopecks: 150000,
     late_cancellation: false,
     cancel_reason: null,
+    conflict: false,
     allowed_actions: ["lesson.book", "lesson.confirm"],
     ...overrides,
   };
@@ -267,5 +268,29 @@ describe("lessons", () => {
       starts_at: tomorrowAt(10).toISOString(),
       weeks: 4,
     });
+  });
+
+  it("a lesson that busy time now overlaps asks to be moved", async () => {
+    mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/lessons": {
+        body: [
+          lesson({
+            status: "confirmed",
+            conflict: true,
+            allowed_actions: ["lesson.book"],
+          }),
+        ],
+      },
+    });
+    renderApp("/app/tutor?tab=lessons");
+
+    expect(
+      await screen.findByText("пересекается с расписанием"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Перенести" })).toHaveAttribute(
+      "href",
+      "/app/lessons/book/tutoring-1?student=student-1&reschedule=lesson-1",
+    );
   });
 });

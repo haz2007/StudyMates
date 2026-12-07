@@ -264,3 +264,26 @@ async def test_the_rest_of_a_series_is_cancelled_at_once(make_client: ClientFact
     )
     assert again.status_code == 409
     assert again.json()["error"]["code"] == "series_unavailable"
+
+
+async def test_busy_time_added_over_a_lesson_is_a_conflict(make_client: ClientFactory) -> None:
+    tutor, student, tutoring_id = await linked(make_client)
+    await book(tutor, tutoring_id, at(10))
+    await book(tutor, tutoring_id, at(14))
+    await book(tutor, tutoring_id, at(17))
+
+    await student.post(
+        "/api/schedule/blocks",
+        json={
+            "title": "Пару перенесли",
+            "starts_at": (at(10) + timedelta(minutes=30)).isoformat(),
+            "ends_at": (at(11) + timedelta(minutes=30)).isoformat(),
+        },
+    )
+    await tutor.post(
+        "/api/schedule/blocks",
+        json={"title": "Врач", "starts_at": at(17).isoformat(), "ends_at": at(18).isoformat()},
+    )
+
+    assert [item["conflict"] for item in await lessons_of(tutor)] == [True, False, True]
+    assert [item["conflict"] for item in await lessons_of(student)] == [True, False, True]

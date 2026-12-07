@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import {
   LESSON,
   NEUTRAL,
+  WRONG,
   classColors,
   lighten,
   subjectColors,
@@ -142,9 +143,16 @@ export function BusyCalendar({
         start: lesson.starts_at,
         end: lesson.ends_at,
         ...colors,
+        // A lesson that busy time now overlaps: a red frame, move it.
+        ...(lesson.conflict ? { borderColor: WRONG } : {}),
         classNames: lesson.status === "requested" ? ["sm-hatch"] : [],
         extendedProps: {
-          where: lesson.status === "requested" ? "ждёт подтверждения" : "",
+          where: [
+            lesson.status === "requested" ? "ждёт подтверждения" : "",
+            lesson.conflict ? "пересекается с расписанием" : "",
+          ]
+            .filter(Boolean)
+            .join(", "),
         },
       };
     });

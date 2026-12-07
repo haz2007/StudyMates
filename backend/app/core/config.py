@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     app_name: str = "StudyMates API"
     app_env: Literal["local", "test", "production"] = "local"
-    app_version: str = "0.4.0"
+    app_version: str = "0.5.0"
 
     database_url: str = "postgresql+asyncpg://studymates:studymates@localhost:5432/studymates"
     redis_url: str = "redis://localhost:6379/0"
