@@ -16,6 +16,7 @@ function lesson(overrides: Partial<LessonOut> = {}): LessonOut {
   return {
     id: "lesson-1",
     tutoring_id: "tutoring-1",
+    series_id: null,
     tutor_id: "user-1",
     tutor_name: "Анна Петрова",
     student_id: "student-1",
@@ -180,5 +181,91 @@ describe("lessons", () => {
     expect(
       calls.some((call) => call.path === "/api/lessons/lesson-1/confirm"),
     ).toBe(true);
+  });
+
+  it("a student books every week and sees the weeks left out", async () => {
+    const { calls } = mockApi({
+      "GET /api/me": {
+        body: makeMe({
+          roles: ["student"],
+          tutor: null,
+          student: { id: "student-1", birth_date: "2006-04-01" },
+        }),
+      },
+      "GET /api/students/student-1": {
+        body: {
+          id: "student-1",
+          full_name: "Иван",
+          birth_date: "2006-04-01",
+          has_account: true,
+          guardian_consent_required: true,
+          tutorings: [
+            {
+              id: "tutoring-1",
+              tutor_id: "tutor-1",
+              tutor_name: "Анна Репетитор",
+              subject: "Математика",
+              price_kopecks: 150000,
+              duration_minutes: 60,
+              format: "online",
+              created_at: "2026-12-01T00:00:00Z",
+            },
+          ],
+          guardians: [],
+          allowed_actions: ["student.view", "student.edit", "student.schedule"],
+        },
+      },
+      "GET /api/lessons/slots/tutoring-1": {
+        body: {
+          timezone: "Europe/Moscow",
+          duration_minutes: 60,
+          format: "online",
+          free: [
+            {
+              start: tomorrowAt(10).toISOString(),
+              end: tomorrowAt(11).toISOString(),
+            },
+          ],
+          slots: [],
+          zones: [],
+          truncated: false,
+          explanation: null,
+        },
+      },
+      "POST /api/lessons/series": {
+        status: 201,
+        body: {
+          series_id: "series-1",
+          booked: [1, 2, 3].map((week) =>
+            lesson({ id: `lesson-${week}`, series_id: "series-1" }),
+          ),
+          skipped: [
+            {
+              starts_at: tomorrowAt(10).toISOString(),
+              code: "slot_unavailable",
+            },
+          ],
+        },
+      },
+    });
+    const { user } = renderApp(
+      "/app/lessons/book/tutoring-1?student=student-1",
+    );
+
+    await user.click(await screen.findByRole("button", { name: "10:00" }));
+    await user.click(screen.getByLabelText("Каждую неделю"));
+    await user.selectOptions(screen.getByLabelText("Сколько недель"), "4");
+    await user.click(screen.getByRole("button", { name: "Записаться" }));
+
+    expect(
+      await screen.findByText(/Отправлено на подтверждение занятий: 3/),
+    ).toHaveTextContent("Пропущены недели, где время занято");
+    expect(
+      calls.find((call) => call.path === "/api/lessons/series")?.body,
+    ).toEqual({
+      tutoring_id: "tutoring-1",
+      starts_at: tomorrowAt(10).toISOString(),
+      weeks: 4,
+    });
   });
 });

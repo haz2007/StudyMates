@@ -731,6 +731,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lessons/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Book Series
+         * @description Weekly lessons: the same weekday and time for 2 to 26 weeks. Weeks not free for both
+         *     are left out and listed; 409 `series_unavailable` when none is free.
+         */
+        post: operations["book_series_api_lessons_series_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons/series/{series_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Series
+         * @description Cancel every lesson of the series still ahead.
+         */
+        post: operations["cancel_series_api_lessons_series__series_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lessons/{lesson_id}/confirm": {
         parameters: {
             query?: never;
@@ -1429,6 +1470,11 @@ export interface components {
              */
             tutoring_id: string;
             /**
+             * Series Id
+             * @description Set for a lesson of a weekly series
+             */
+            series_id: string | null;
+            /**
              * Tutor Id
              * Format: uuid
              */
@@ -1667,12 +1713,56 @@ export interface components {
             /** Rules */
             rules: (components["schemas"]["WorkingHoursRule"] | components["schemas"]["DaysOffRule"] | components["schemas"]["BufferRule"] | components["schemas"]["TravelRule"] | components["schemas"]["OnlineOnlyRule"] | components["schemas"]["DailyLimitRule"] | components["schemas"]["MinBreakRule"])[];
         };
+        /** SeriesBookIn */
+        SeriesBookIn: {
+            /**
+             * Tutoring Id
+             * Format: uuid
+             */
+            tutoring_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             * @description The first lesson; then every week
+             */
+            starts_at: string;
+            /** Weeks */
+            weeks: number;
+        };
+        /** SeriesOut */
+        SeriesOut: {
+            /**
+             * Series Id
+             * Format: uuid
+             */
+            series_id: string;
+            /** Booked */
+            booked: components["schemas"]["LessonOut"][];
+            /**
+             * Skipped
+             * @description Weeks not free for both, left out
+             */
+            skipped: components["schemas"]["SkippedWeekOut"][];
+        };
         /**
          * Side
          * @description Whose zone it is: the calendar that was asked about, or the other side of a tutoring.
          * @enum {string}
          */
         Side: "own" | "partner";
+        /** SkippedWeekOut */
+        SkippedWeekOut: {
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Code
+             * @description slot_unavailable or slot_taken
+             */
+            code: string;
+        };
         /** SlotOut */
         SlotOut: {
             /**
@@ -3605,6 +3695,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AvailabilityOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    book_series_api_lessons_series_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeriesBookIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_series_api_lessons_series__series_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonOut"][];
                 };
             };
             /** @description Error */

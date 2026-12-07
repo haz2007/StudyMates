@@ -5,7 +5,7 @@ confirmed: exclusion constraints in migration 0007 refuse the second one.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, String, false, func
@@ -27,6 +27,31 @@ ACTIVE_STATUSES = (LessonStatus.REQUESTED, LessonStatus.CONFIRMED)
 """Lessons that hold their time: the overlap constraints cover only these."""
 
 
+class LessonSeries(Base):
+    """Regular lessons: the same weekday and wall-clock time for a number of weeks. Each
+    week is its own `Lesson`, moved or cancelled on its own."""
+
+    __tablename__ = "lesson_series"
+    __table_args__ = (CheckConstraint("weeks BETWEEN 2 AND 26", name="weeks_range"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tutoring_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("tutor_students.id", ondelete="CASCADE"), index=True
+    )
+    tutor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("student_profiles.id", ondelete="CASCADE")
+    )
+    first_date: Mapped[date]
+    weeks: Mapped[int]
+    timezone: Mapped[str] = mapped_column(String(64))
+    """The wall clock of whoever booked it: 17:00 stays 17:00 across a clock change."""
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class Lesson(Base):
     __tablename__ = "lessons"
     __table_args__ = (
@@ -39,6 +64,9 @@ class Lesson(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tutoring_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("tutor_students.id", ondelete="CASCADE"), index=True
+    )
+    series_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("lesson_series.id", ondelete="SET NULL"), index=True
     )
     # Copies of the tutoring's sides: the overlap constraints and lists need them.
     tutor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))

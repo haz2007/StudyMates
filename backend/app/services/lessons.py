@@ -2,8 +2,9 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import Select, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -16,6 +17,7 @@ from app.domain.slots import explain
 from app.models import (
     Lesson,
     LessonFormat,
+    LessonSeries,
     LessonStatus,
     StudentProfile,
     TutorProfile,
@@ -271,3 +273,115 @@ async def list_lessons(
             actions = _actions(actor, lesson, facts)
             views.append(LessonView(lesson, subject, tutor_name, student_name, actions))
     return views
+
+
+@dataclass(frozen=True)
+class SeriesResult:
+    series_id: UUID
+    booked: list[LessonView]
+    skipped: list[tuple[datetime, str]]
+    """Weeks left out, with the reason: `slot_unavailable` or `slot_taken`."""
+
+
+async def book_series(
+    session: AsyncSession, actor: User, tutoring_id: UUID, first_start: datetime, weeks: int
+) -> SeriesResult:
+    """The same weekday and wall-clock time for `weeks` weeks, by the booker's clock. Weeks
+    that are not free for both are left out and reported; none free is a 409."""
+    tutoring, student = await availability.load_tutoring(
+        session, actor, tutoring_id, Action.LESSON_BOOK
+    )
+    if first_start <= utcnow():
+        raise AppError("lesson_in_past", "A lesson can only be booked ahead", status_code=422)
+    zone = ZoneInfo(actor.timezone)
+    wall = first_start.astimezone(zone).replace(tzinfo=None)
+    duration = timedelta(minutes=tutoring.duration_minutes)
+    status = await _status_for(session, actor, tutoring.tutor_id)
+    series = LessonSeries(
+        tutoring_id=tutoring.id,
+        tutor_id=tutoring.tutor_id,
+        student_id=tutoring.student_id,
+        first_date=wall.date(),
+        weeks=weeks,
+        timezone=actor.timezone,
+        created_by_id=actor.id,
+    )
+    session.add(series)
+    await session.flush()
+    booked: list[UUID] = []
+    skipped: list[tuple[datetime, str]] = []
+    for week in range(weeks):
+        start = (wall + timedelta(weeks=week)).replace(tzinfo=zone).astimezone(UTC)
+        try:
+            await _check_free(
+                session, actor, tutoring, student, start, duration, tutoring.lesson_format
+            )
+        except ConflictError as error:
+            skipped.append((start, error.code))
+            continue
+        lesson = Lesson(
+            tutoring_id=tutoring.id,
+            series_id=series.id,
+            tutor_id=tutoring.tutor_id,
+            student_id=tutoring.student_id,
+            starts_at=start,
+            ends_at=start + duration,
+            lesson_format=tutoring.lesson_format,
+            status=status,
+            price_kopecks=tutoring.price_kopecks,
+            created_by_id=actor.id,
+        )
+        try:
+            async with session.begin_nested():
+                session.add(lesson)
+                await session.flush()
+        except IntegrityError:
+            skipped.append((start, "slot_taken"))
+            continue
+        booked.append(lesson.id)
+    if not booked:
+        await session.rollback()
+        raise ConflictError("series_unavailable", "None of these weeks is free for both")
+    audit.record(
+        session,
+        actor_id=actor.id,
+        action="lesson_series.booked",
+        entity_type="lesson_series",
+        entity_id=series.id,
+        on_behalf_of_student_id=series.student_id,
+        data={"weeks": weeks, "booked": len(booked), "status": status.value},
+    )
+    await session.commit()
+    views = [await _view(session, actor, lesson_id) for lesson_id in booked]
+    return SeriesResult(series.id, views, skipped)
+
+
+async def cancel_series(
+    session: AsyncSession, actor: User, series_id: UUID, reason: str
+) -> list[LessonView]:
+    """Every lesson of the series still ahead and not cancelled; the past stays as it was."""
+    series = await session.get(LessonSeries, series_id)
+    if series is None:
+        raise lesson_not_found()
+    student = await students.load_student(session, series.student_id)
+    assert student is not None
+    facts = TutoringFacts(tutor_id=series.tutor_id, student=students.facts_for(student))
+    require(
+        actor.id,
+        Action.LESSON_BOOK,
+        facts,
+        visible=can(actor.id, Action.LESSON_VIEW, facts),
+        not_found=lesson_not_found(),
+    )
+    ids = (
+        await session.scalars(
+            select(Lesson.id)
+            .where(
+                Lesson.series_id == series_id,
+                Lesson.status.in_(ACTIVE_STATUSES),
+                Lesson.starts_at > utcnow(),
+            )
+            .order_by(Lesson.starts_at)
+        )
+    ).all()
+    return [await cancel(session, actor, lesson_id, reason) for lesson_id in ids]

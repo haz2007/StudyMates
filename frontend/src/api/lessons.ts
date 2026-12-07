@@ -9,7 +9,7 @@ import {
 import { api } from "./client";
 import { unwrap } from "./errors";
 import type { BusyRange } from "./schedule";
-import type { LessonOut } from "./types";
+import type { LessonOut, SeriesOut } from "./types";
 
 export const lessonsKey = ["lessons"] as const;
 
@@ -104,4 +104,32 @@ export function useRescheduleLesson() {
         }),
       ),
   );
+}
+
+/** Weekly lessons: the same weekday and time; busy weeks come back as skipped. */
+export function useBookSeries() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      tutoring_id: string;
+      starts_at: string;
+      weeks: number;
+    }): Promise<SeriesOut> => unwrap(api.POST("/api/lessons/series", { body })),
+    onSettled: () => invalidateLessons(queryClient),
+  });
+}
+
+/** Cancel every lesson of a series still ahead. */
+export function useCancelSeries() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      unwrap(
+        api.POST("/api/lessons/series/{series_id}/cancel", {
+          params: { path: { series_id: id } },
+          body: { reason },
+        }),
+      ),
+    onSettled: () => invalidateLessons(queryClient),
+  });
 }

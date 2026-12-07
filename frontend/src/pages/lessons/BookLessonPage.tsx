@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 
 import {
   useBookLesson,
+  useBookSeries,
   useBookingSlots,
   useRescheduleLesson,
 } from "@/api/lessons";
@@ -19,6 +20,8 @@ import {
 } from "@/components/states";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select } from "@/components/ui/input";
 import {
   Card,
   CardContent,
@@ -36,6 +39,11 @@ import {
 } from "@/lib/lessons";
 
 const MINUTE = 60 * 1000;
+const WEEKS = [4, 8, 12, 16, 26];
+
+type Done =
+  | { kind: "lesson"; lesson: LessonOut }
+  | { kind: "series"; booked: LessonOut[]; skipped: string[] };
 
 /** Seven days from today, `offset` weeks on. */
 function weekFrom(offset: number): BusyRange {
@@ -67,9 +75,12 @@ export function BookLessonPage() {
   const slots = useBookingSlots(tutoringId, week.range);
   const book = useBookLesson();
   const reschedule = useRescheduleLesson();
-  const mutation = rescheduleId ? reschedule : book;
+  const series = useBookSeries();
+  const [weekly, setWeekly] = useState(false);
+  const [weeks, setWeeks] = useState(8);
+  const mutation = rescheduleId ? reschedule : weekly ? series : book;
   const [picked, setPicked] = useState<Date | null>(null);
-  const [done, setDone] = useState<LessonOut | null>(null);
+  const [done, setDone] = useState<Done | null>(null);
 
   const listHref = isTutor
     ? "/app/tutor?tab=lessons"
@@ -93,10 +104,26 @@ export function BookLessonPage() {
     if (!picked) return;
     const startsAt = picked.toISOString();
     const onSuccess = (lesson: LessonOut) => {
-      setDone(lesson);
+      setDone({ kind: "lesson", lesson });
       setPicked(null);
     };
-    if (rescheduleId) {
+    if (!rescheduleId && weekly) {
+      series.mutate(
+        { tutoring_id: tutoringId, starts_at: startsAt, weeks },
+        {
+          onSuccess: (result) => {
+            setDone({
+              kind: "series",
+              booked: result.booked,
+              skipped: result.skipped.map((week) =>
+                formatDay(new Date(week.starts_at)),
+              ),
+            });
+            setPicked(null);
+          },
+        },
+      );
+    } else if (rescheduleId) {
       reschedule.mutate(
         { id: rescheduleId, starts_at: startsAt },
         { onSuccess },
@@ -129,9 +156,11 @@ export function BookLessonPage() {
       />
       {done ? (
         <Alert>
-          {done.status === "confirmed"
-            ? `Занятие записано: ${lessonWhen(done)}.`
-            : `Заявка отправлена репетитору: ${lessonWhen(done)}. Занятие станет подтверждённым, когда репетитор его примет.`}{" "}
+          {done.kind === "lesson"
+            ? done.lesson.status === "confirmed"
+              ? `Занятие записано: ${lessonWhen(done.lesson)}.`
+              : `Заявка отправлена репетитору: ${lessonWhen(done.lesson)}. Занятие станет подтверждённым, когда репетитор его примет.`
+            : `${done.booked[0]?.status === "confirmed" ? "Записано" : "Отправлено на подтверждение"} занятий: ${done.booked.length}, каждую неделю.${done.skipped.length > 0 ? ` Пропущены недели, где время занято: ${done.skipped.join("; ")}.` : ""}`}{" "}
           <Link to={listHref} className="font-semibold underline">
             К занятиям
           </Link>
@@ -220,6 +249,29 @@ export function BookLessonPage() {
                 {formatDay(picked)}, {formatTime(picked)}–
                 {formatTime(new Date(picked.getTime() + duration * MINUTE))}
               </span>
+              {rescheduleId ? null : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Checkbox
+                    label="Каждую неделю"
+                    checked={weekly}
+                    onChange={(event) => setWeekly(event.target.checked)}
+                  />
+                  {weekly ? (
+                    <Select
+                      aria-label="Сколько недель"
+                      className="w-auto"
+                      value={weeks}
+                      onChange={(event) => setWeeks(Number(event.target.value))}
+                    >
+                      {WEEKS.map((count) => (
+                        <option key={count} value={count}>
+                          {count} недель
+                        </option>
+                      ))}
+                    </Select>
+                  ) : null}
+                </div>
+              )}
               <Button
                 className="ml-auto"
                 disabled={mutation.isPending}

@@ -10,7 +10,14 @@ from app.api.deps import CurrentUser, SessionDep
 from app.api.errors import ERROR_RESPONSES
 from app.core.errors import AppError
 from app.schemas.availability import AvailabilityOut, TutoringSlotParams
-from app.schemas.lessons import LessonBookIn, LessonCancelIn, LessonOut, LessonRescheduleIn
+from app.schemas.lessons import (
+    LessonBookIn,
+    LessonCancelIn,
+    LessonOut,
+    LessonRescheduleIn,
+    SeriesBookIn,
+    SeriesOut,
+)
 from app.schemas.schedule import check_busy_range
 from app.services import availability, lessons
 
@@ -52,6 +59,23 @@ async def book_lesson(body: LessonBookIn, user: CurrentUser, session: SessionDep
     for the tutor unless the tutor confirms bookings automatically. 409 `slot_unavailable`:
     the time is not free; 409 `slot_taken`: someone booked it a moment earlier."""
     return LessonOut.of(await lessons.book(session, user, body.tutoring_id, body.starts_at))
+
+
+@router.post("/series", status_code=status.HTTP_201_CREATED)
+async def book_series(body: SeriesBookIn, user: CurrentUser, session: SessionDep) -> SeriesOut:
+    """Weekly lessons: the same weekday and time for 2 to 26 weeks. Weeks not free for both
+    are left out and listed; 409 `series_unavailable` when none is free."""
+    result = await lessons.book_series(session, user, body.tutoring_id, body.starts_at, body.weeks)
+    return SeriesOut.of(result)
+
+
+@router.post("/series/{series_id}/cancel")
+async def cancel_series(
+    series_id: UUID, body: LessonCancelIn, user: CurrentUser, session: SessionDep
+) -> list[LessonOut]:
+    """Cancel every lesson of the series still ahead."""
+    views = await lessons.cancel_series(session, user, series_id, body.reason)
+    return [LessonOut.of(view) for view in views]
 
 
 @router.post("/{lesson_id}/confirm")

@@ -14,6 +14,7 @@ export type ChildItem = Schemas["ChildItem"];
 export type TutorStudentItem = Schemas["TutorStudentItem"];
 export type InvitationOut = Schemas["InvitationOut"];
 export type LessonOut = Schemas["LessonOut"];
+export type SeriesOut = Schemas["SeriesOut"];
 export type InvitationPreview = Schemas["InvitationPreview"];
 export type InvitationCreated = Schemas["InvitationCreated"];
 export type StudentTerms = Schemas["StudentTerms"];

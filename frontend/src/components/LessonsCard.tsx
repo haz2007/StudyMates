@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { useCancelLesson, useConfirmLesson, useLessons } from "@/api/lessons";
+import {
+  useCancelLesson,
+  useCancelSeries,
+  useConfirmLesson,
+  useLessons,
+} from "@/api/lessons";
 import {
   EmptyState,
   FormError,
@@ -10,6 +15,7 @@ import {
 } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Card,
   CardDescription,
@@ -45,6 +51,8 @@ export function LessonsCard({
   const lessons = useLessons(range, studentId);
   const confirm = useConfirmLesson();
   const cancel = useCancelLesson();
+  const cancelSeries = useCancelSeries();
+  const [wholeSeries, setWholeSeries] = useState(false);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [reason, setReason] = useState("");
 
@@ -63,7 +71,7 @@ export function LessonsCard({
             : "Ближайшие три месяца."}
         </CardDescription>
       </CardHeader>
-      <FormError error={confirm.error ?? cancel.error} />
+      <FormError error={confirm.error ?? cancel.error ?? cancelSeries.error} />
       {lessons.isPending ? (
         <Loading />
       ) : lessons.error ? (
@@ -100,6 +108,7 @@ export function LessonsCard({
                     {lessonWhen(lesson)}
                   </span>
                   <Badge tone={status.tone}>{status.label}</Badge>
+                  {lesson.series_id ? <Badge>каждую неделю</Badge> : null}
                   {lesson.late_cancellation ? (
                     <Badge tone="danger">поздняя отмена</Badge>
                   ) : null}
@@ -117,16 +126,31 @@ export function LessonsCard({
                         onChange={(event) => setReason(event.target.value)}
                       />
                     </Field>
+                    {lesson.series_id && !canConfirm ? (
+                      <Checkbox
+                        label="И все следующие занятия этой серии"
+                        checked={wholeSeries}
+                        onChange={(event) =>
+                          setWholeSeries(event.target.checked)
+                        }
+                      />
+                    ) : null}
                     <Button
                       variant="destructive"
                       size="sm"
-                      disabled={cancel.isPending}
-                      onClick={() =>
-                        cancel.mutate(
-                          { id: lesson.id, reason: reason.trim() },
-                          { onSuccess: () => setCancelling(null) },
-                        )
-                      }
+                      disabled={cancel.isPending || cancelSeries.isPending}
+                      onClick={() => {
+                        const done = { onSuccess: () => setCancelling(null) };
+                        const why = reason.trim();
+                        if (lesson.series_id && wholeSeries && !canConfirm) {
+                          cancelSeries.mutate(
+                            { id: lesson.series_id, reason: why },
+                            done,
+                          );
+                        } else {
+                          cancel.mutate({ id: lesson.id, reason: why }, done);
+                        }
+                      }}
                     >
                       {canConfirm ? "Да, отклонить" : "Да, отменить"}
                     </Button>
@@ -161,6 +185,7 @@ export function LessonsCard({
                       variant="ghost"
                       onClick={() => {
                         setReason("");
+                        setWholeSeries(false);
                         setCancelling(lesson.id);
                       }}
                     >

@@ -2452,6 +2452,116 @@
         }
       }
     },
+    "/api/lessons/series": {
+      "post": {
+        "tags": [
+          "lessons"
+        ],
+        "summary": "Book Series",
+        "description": "Weekly lessons: the same weekday and time for 2 to 26 weeks. Weeks not free for both\nare left out and listed; 409 `series_unavailable` when none is free.",
+        "operationId": "book_series_api_lessons_series_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeriesBookIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/lessons/series/{series_id}/cancel": {
+      "post": {
+        "tags": [
+          "lessons"
+        ],
+        "summary": "Cancel Series",
+        "description": "Cancel every lesson of the series still ahead.",
+        "operationId": "cancel_series_api_lessons_series__series_id__cancel_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "series_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Series Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonCancelIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LessonOut"
+                  },
+                  "title": "Response Cancel Series Api Lessons Series  Series Id  Cancel Post"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/lessons/{lesson_id}/confirm": {
       "post": {
         "tags": [
@@ -4054,6 +4164,19 @@
             "format": "uuid",
             "title": "Tutoring Id"
           },
+          "series_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series Id",
+            "description": "Set for a lesson of a weekly series"
+          },
           "tutor_id": {
             "type": "string",
             "format": "uuid",
@@ -4125,6 +4248,7 @@
         "required": [
           "id",
           "tutoring_id",
+          "series_id",
           "tutor_id",
           "tutor_name",
           "student_id",
@@ -4661,6 +4785,65 @@
         ],
         "title": "RulesIn"
       },
+      "SeriesBookIn": {
+        "properties": {
+          "tutoring_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tutoring Id"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At",
+            "description": "The first lesson; then every week"
+          },
+          "weeks": {
+            "type": "integer",
+            "maximum": 26.0,
+            "minimum": 2.0,
+            "title": "Weeks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tutoring_id",
+          "starts_at",
+          "weeks"
+        ],
+        "title": "SeriesBookIn"
+      },
+      "SeriesOut": {
+        "properties": {
+          "series_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Series Id"
+          },
+          "booked": {
+            "items": {
+              "$ref": "#/components/schemas/LessonOut"
+            },
+            "type": "array",
+            "title": "Booked"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedWeekOut"
+            },
+            "type": "array",
+            "title": "Skipped",
+            "description": "Weeks not free for both, left out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "series_id",
+          "booked",
+          "skipped"
+        ],
+        "title": "SeriesOut"
+      },
       "Side": {
         "type": "string",
         "enum": [
@@ -4669,6 +4852,26 @@
         ],
         "title": "Side",
         "description": "Whose zone it is: the calendar that was asked about, or the other side of a tutoring."
+      },
+      "SkippedWeekOut": {
+        "properties": {
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "slot_unavailable or slot_taken"
+          }
+        },
+        "type": "object",
+        "required": [
+          "starts_at",
+          "code"
+        ],
+        "title": "SkippedWeekOut"
       },
       "SlotOut": {
         "properties": {

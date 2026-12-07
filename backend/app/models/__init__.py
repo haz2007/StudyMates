@@ -5,7 +5,7 @@ from app.models.auth import PasswordResetToken, RefreshSession
 from app.models.base import Base
 from app.models.guardian import GuardianLink
 from app.models.invitation import Invitation, InvitationKind, InvitationStatus
-from app.models.lesson import Lesson, LessonStatus
+from app.models.lesson import Lesson, LessonSeries, LessonStatus
 from app.models.rules import SchedulingRule
 from app.models.schedule import (
     BusyBlock,
@@ -28,6 +28,7 @@ __all__ = [
     "InvitationStatus",
     "Lesson",
     "LessonFormat",
+    "LessonSeries",
     "LessonStatus",
     "ParentProfile",
     "PasswordResetToken",

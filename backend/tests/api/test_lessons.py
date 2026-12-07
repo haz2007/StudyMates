@@ -208,3 +208,59 @@ async def test_strangers_and_the_past_are_refused(make_client: ClientFactory) ->
     assert past.status_code == 422
     assert student_confirm.status_code in {403, 409}
     assert await lessons_of(stranger) == []
+
+
+async def test_weekly_lessons_leave_out_a_busy_week(make_client: ClientFactory) -> None:
+    tutor, student, tutoring_id = await linked(make_client)
+    await tutor.post(
+        "/api/schedule/blocks",
+        json={
+            "title": "Конференция",
+            "starts_at": at(9, days=14).isoformat(),
+            "ends_at": at(12, days=14).isoformat(),
+        },
+    )
+
+    response = await student.post(
+        "/api/lessons/series",
+        json={"tutoring_id": tutoring_id, "starts_at": at(10).isoformat(), "weeks": 4},
+    )
+
+    assert response.status_code == 201, response.text
+    result = response.json()
+    starts = [datetime.fromisoformat(item["starts_at"]) for item in result["booked"]]
+    assert starts == [at(10), at(10, days=7), at(10, days=21)]
+    assert {item["series_id"] for item in result["booked"]} == {result["series_id"]}
+    assert [datetime.fromisoformat(item["starts_at"]) for item in result["skipped"]] == [
+        at(10, days=14)
+    ]
+    assert result["skipped"][0]["code"] == "slot_unavailable"
+
+
+async def test_the_rest_of_a_series_is_cancelled_at_once(make_client: ClientFactory) -> None:
+    tutor, student, tutoring_id = await linked(make_client)
+    result = (
+        await tutor.post(
+            "/api/lessons/series",
+            json={"tutoring_id": tutoring_id, "starts_at": at(10).isoformat(), "weeks": 3},
+        )
+    ).json()
+
+    cancelled = await student.post(
+        f"/api/lessons/series/{result['series_id']}/cancel", json={"reason": "Каникулы"}
+    )
+    none_free = await tutor.post(
+        "/api/lessons/series",
+        json={"tutoring_id": tutoring_id, "starts_at": at(10).isoformat(), "weeks": 2},
+    )
+
+    assert cancelled.status_code == 200, cancelled.text
+    assert [item["status"] for item in cancelled.json()] == ["cancelled"] * 3
+    assert none_free.status_code == 201  # the cancelled weeks are free again
+    assert len(none_free.json()["booked"]) == 2
+    again = await tutor.post(
+        "/api/lessons/series",
+        json={"tutoring_id": tutoring_id, "starts_at": at(10).isoformat(), "weeks": 2},
+    )
+    assert again.status_code == 409
+    assert again.json()["error"]["code"] == "series_unavailable"
