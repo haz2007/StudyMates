@@ -3383,6 +3383,167 @@
           }
         }
       }
+    },
+    "/api/payments": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "List Charges",
+        "operationId": "list_charges_api_payments_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChargeOut"
+                  },
+                  "title": "Response List Charges Api Payments Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payments/charges/{lesson_id}": {
+      "put": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Add Charge",
+        "operationId": "add_charge_api_payments_charges__lesson_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lesson Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payments/charges/{lesson_id}/payments": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Record Payment",
+        "operationId": "record_payment_api_payments_charges__lesson_id__payments_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lesson Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4055,6 +4216,103 @@
         ],
         "title": "CalendarOut",
         "description": "A person's busy-time setup: whose it is, what the viewer may do, sources and places."
+      },
+      "ChargeIn": {
+        "properties": {
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          }
+        },
+        "type": "object",
+        "title": "ChargeIn"
+      },
+      "ChargeOut": {
+        "properties": {
+          "lesson_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lesson Id"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Student Id"
+          },
+          "student_name": {
+            "type": "string",
+            "title": "Student Name"
+          },
+          "tutor_name": {
+            "type": "string",
+            "title": "Tutor Name"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "amount_kopecks": {
+            "type": "integer",
+            "title": "Amount Kopecks"
+          },
+          "paid_kopecks": {
+            "type": "integer",
+            "title": "Paid Kopecks"
+          },
+          "remaining_kopecks": {
+            "type": "integer",
+            "title": "Remaining Kopecks"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue"
+          },
+          "can_record_payment": {
+            "type": "boolean",
+            "title": "Can Record Payment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lesson_id",
+          "student_id",
+          "student_name",
+          "tutor_name",
+          "subject",
+          "starts_at",
+          "amount_kopecks",
+          "paid_kopecks",
+          "remaining_kopecks",
+          "due_on",
+          "overdue",
+          "can_record_payment"
+        ],
+        "title": "ChargeOut"
       },
       "ChildItem": {
         "properties": {
@@ -5498,6 +5756,27 @@
           "email"
         ],
         "title": "PasswordResetRequest"
+      },
+      "PaymentIn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "amount_kopecks": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Kopecks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "amount_kopecks"
+        ],
+        "title": "PaymentIn"
       },
       "PlaceIn": {
         "properties": {

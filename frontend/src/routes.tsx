@@ -14,6 +14,7 @@ import { InvitePage } from "@/pages/InvitePage";
 import { LessonsPage } from "@/pages/lessons/LessonsPage";
 import { BookLessonPage } from "@/pages/lessons/BookLessonPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { PaymentsPage } from "@/pages/payments/PaymentsPage";
 import { ParentPage } from "@/pages/parent/ParentPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { SchedulePage } from "@/pages/schedule/SchedulePage";
@@ -84,6 +85,7 @@ export const routes: RouteObject[] = [
           },
           { path: "lessons", element: <LessonsPage /> },
           { path: "lessons/book/:tutoringId", element: <BookLessonPage /> },
+          { path: "payments", element: <PaymentsPage /> },
           { path: "profile", element: <ProfilePage /> },
         ],
       },

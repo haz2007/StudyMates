@@ -58,6 +58,14 @@ export function invalidFields(error: unknown): Set<string> {
 }
 
 const MESSAGES: Record<string, string> = {
+  charge_ineligible:
+    "Начисление доступно для платного прошедшего занятия или поздней отмены.",
+  payment_exceeds_balance:
+    "Сумма превышает остаток к оплате. Проверьте текущий остаток.",
+  payment_id_used: "Эта операция уже учтена. Проверьте список оплат.",
+  homework_due_at: "Укажите срок в будущем.",
+  homework_state: "Статус задания изменился. Обновите список.",
+  homework_file_exists: "К этой записи уже прикреплён файл.",
   invalid_credentials: "Неверный email или пароль.",
   email_taken: "Этот email уже зарегистрирован. Попробуйте войти.",
   invalid_token:

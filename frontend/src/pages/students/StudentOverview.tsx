@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { TabCount, Tabs, type Tab } from "@/components/ui/tabs";
 import { allows } from "@/lib/permissions";
 
+import { PaymentsCard } from "../payments/PaymentsPage";
 import { EditStudentCard } from "./EditStudentCard";
 import { GuardiansCard } from "./GuardiansCard";
 import { HomeworkCard } from "./HomeworkCard";
@@ -57,6 +58,13 @@ export function StudentOverview({
       id: "homework",
       label: "Домашние задания",
       content: <HomeworkCard student={student} />,
+    });
+  }
+  if (can("student.finance")) {
+    tabs.push({
+      id: "payments",
+      label: "Оплаты",
+      content: <PaymentsCard studentId={student.id} />,
     });
   }
   if (showGuardians || inviteGuardian) {

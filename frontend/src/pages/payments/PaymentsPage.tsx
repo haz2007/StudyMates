@@ -1,0 +1,168 @@
+import { useState } from "react";
+import { Link } from "react-router";
+
+import { useCharges, useRecordPayment, type Charge } from "@/api/payments";
+import { PageHeader } from "@/components/AppLayout";
+import {
+  EmptyState,
+  FormError,
+  Loading,
+  QueryError,
+} from "@/components/states";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { formatDay } from "@/lib/lessons";
+import { formatRubles, kopecksToInput, parseRubles } from "@/lib/money";
+
+export function PaymentsPage() {
+  return (
+    <>
+      <PageHeader title="Оплаты" />
+      <PaymentsCard />
+    </>
+  );
+}
+
+export function PaymentsCard({ studentId }: { studentId?: string }) {
+  const charges = useCharges(studentId);
+  if (charges.isPending) return <Loading />;
+  if (charges.error)
+    return (
+      <QueryError
+        error={charges.error}
+        onRetry={() => void charges.refetch()}
+      />
+    );
+  const amount = charges.data.reduce(
+    (sum, item) => sum + item.remaining_kopecks,
+    0,
+  );
+  return (
+    <Card>
+      <CardTitle>
+        {amount
+          ? `К оплате · ${formatRubles(amount)}`
+          : "Неоплаченных начислений нет"}
+      </CardTitle>
+      {charges.data.length ? (
+        <ul className="divide-y divide-ink/10">
+          {charges.data.map((item) => (
+            <PaymentRow key={item.lesson_id} item={item} />
+          ))}
+        </ul>
+      ) : (
+        <EmptyState>
+          Начисления появятся после того, как репетитор отметит их в истории
+          занятий.
+        </EmptyState>
+      )}
+      {!studentId ? (
+        <Button asChild size="sm" variant="outline" className="self-start">
+          <Link to="/app/lessons?tab=history">История занятий</Link>
+        </Button>
+      ) : null}
+    </Card>
+  );
+}
+
+function PaymentRow({ item }: { item: Charge }) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState("");
+  const [paymentId, setPaymentId] = useState("");
+  const payment = useRecordPayment(item.lesson_id);
+  const kopecks = parseRubles(amount);
+  const valid =
+    kopecks !== null && kopecks > 0 && kopecks <= item.remaining_kopecks;
+  const status =
+    item.remaining_kopecks === 0
+      ? "Оплачено"
+      : item.overdue
+        ? "Просрочено"
+        : "Ожидает оплаты";
+
+  return (
+    <li className="grid gap-2 py-4 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-semibold">
+          {item.subject} ·{" "}
+          {item.can_record_payment ? item.student_name : item.tutor_name}
+        </p>
+        <Badge
+          tone={
+            item.overdue
+              ? "danger"
+              : item.remaining_kopecks
+                ? "neutral"
+                : "success"
+          }
+        >
+          {status}
+        </Badge>
+      </div>
+      <p className="text-sm text-ink-muted first-letter:uppercase">
+        {formatDay(new Date(item.starts_at))} ·{" "}
+        {formatRubles(item.amount_kopecks)}
+        {item.paid_kopecks
+          ? ` · получено ${formatRubles(item.paid_kopecks)}`
+          : ""}
+        {item.due_on
+          ? ` · срок ${formatDay(new Date(`${item.due_on}T12:00:00`))}`
+          : ""}
+      </p>
+      {item.can_record_payment && item.remaining_kopecks > 0 ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="justify-self-start"
+          aria-expanded={open}
+          onClick={() => {
+            if (!open) {
+              setAmount(kopecksToInput(item.remaining_kopecks));
+              setPaymentId(crypto.randomUUID());
+              payment.reset();
+            }
+            setOpen(!open);
+          }}
+        >
+          Записать оплату
+        </Button>
+      ) : null}
+      {open && item.remaining_kopecks > 0 ? (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (valid)
+              payment.mutate(
+                { id: paymentId, amount_kopecks: kopecks },
+                { onSuccess: () => setOpen(false) },
+              );
+          }}
+        >
+          <Field label="Получено, ₽">
+            <Input
+              inputMode="decimal"
+              value={amount}
+              onChange={(event) => {
+                setAmount(event.target.value);
+                setPaymentId(crypto.randomUUID());
+              }}
+            />
+          </Field>
+          <Button
+            type="submit"
+            size="sm"
+            disabled={!valid || payment.isPending}
+          >
+            Сохранить
+          </Button>
+          <FormError error={payment.error} />
+        </form>
+      ) : null}
+    </li>
+  );
+}

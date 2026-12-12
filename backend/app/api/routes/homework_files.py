@@ -14,7 +14,7 @@ from app.api.routes.homework import find_homework
 from app.core.config import get_settings
 from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from app.core.security import JWT_ALGORITHM
-from app.domain.permissions import Action
+from app.domain.permissions import Action, GuardianPermission
 from app.models import Homework, HomeworkFile
 from app.models.base import utcnow
 from app.services import audit, students
@@ -74,7 +74,10 @@ async def _scope(
     student, facts = await students.get_student_for(
         session, user.id, student_id, Action.STUDENT_HOMEWORK
     )
-    learner = student.user_id == user.id or facts.effective_guardian(user.id) is not None
+    guardian = facts.effective_guardian(user.id)
+    learner = student.user_id == user.id or (
+        guardian is not None and GuardianPermission.HOMEWORK in guardian.permissions
+    )
     tutorings = None if learner else {t.id for t in student.tutorings if t.tutor_id == user.id}
     row, tutoring = await find_homework(
         session, student_id, homework_id, tutoring_ids=tutorings, lock=lock

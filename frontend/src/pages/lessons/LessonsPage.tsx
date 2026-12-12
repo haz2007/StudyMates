@@ -50,6 +50,11 @@ export function LessonsPage() {
           </Select>
         </label>
       ) : null}
+      {canBook && !studentId ? (
+        <Button asChild size="sm" variant="outline" className="self-start">
+          <Link to="/app/payments">Оплаты</Link>
+        </Button>
+      ) : null}
       {!canBook && roles.includes("parent") && children.isPending ? (
         <Loading />
       ) : !canBook && roles.includes("parent") && children.error ? (

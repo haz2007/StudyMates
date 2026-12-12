@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { LessonChargeAction } from "@/components/LessonChargeAction";
 import { LessonStudy } from "@/components/LessonStudy";
 import { useCurrentUser } from "@/features/currentUser";
 import { LESSON_STATUS, lessonWhen } from "@/lib/lessons";
@@ -242,6 +243,14 @@ export function LessonsCard({
                     </Button>
                   </div>
                 )}
+                {lesson.tutor_id === me.id &&
+                lesson.price_kopecks > 0 &&
+                (((lesson.status === "confirmed" || lesson.status === "done") &&
+                  Date.parse(lesson.ends_at) <= now) ||
+                  (lesson.status === "cancelled" &&
+                    lesson.late_cancellation)) ? (
+                  <LessonChargeAction lesson={lesson} />
+                ) : null}
                 {lesson.status === "confirmed" || lesson.status === "done" ? (
                   <LessonStudy lessonId={lesson.id} />
                 ) : null}

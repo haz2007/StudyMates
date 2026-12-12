@@ -38,7 +38,10 @@ export function AppLayout() {
     {
       label: "Занятия",
       href: "/app/lessons",
-      active: pathname.startsWith("/app/lessons") || oldLessonsTab,
+      active:
+        pathname.startsWith("/app/lessons") ||
+        pathname === "/app/payments" ||
+        oldLessonsTab,
     },
     ...(role
       ? [

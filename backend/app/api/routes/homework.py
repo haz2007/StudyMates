@@ -9,7 +9,7 @@ from sqlalchemy import delete, select
 from app.api.deps import CurrentUser, SessionDep
 from app.api.errors import ERROR_RESPONSES
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
-from app.domain.permissions import Action
+from app.domain.permissions import Action, GuardianPermission
 from app.models import Homework, HomeworkFile, TutorStudent
 from app.models.base import utcnow
 from app.services import audit, students
@@ -84,7 +84,10 @@ async def list_homework(
         .where(TutorStudent.student_id == student_id)
         .order_by(Homework.created_at.desc(), Homework.id)
     )
-    learner = student.user_id == user.id or facts.effective_guardian(user.id) is not None
+    guardian = facts.effective_guardian(user.id)
+    learner = student.user_id == user.id or (
+        guardian is not None and GuardianPermission.HOMEWORK in guardian.permissions
+    )
     if not learner:
         query = query.where(TutorStudent.tutor_id == user.id)
     return [
@@ -134,7 +137,10 @@ async def submit_homework(
     student, facts = await students.get_student_for(
         session, user.id, student_id, Action.STUDENT_HOMEWORK
     )
-    if student.user_id != user.id and facts.effective_guardian(user.id) is None:
+    guardian = facts.effective_guardian(user.id)
+    if student.user_id != user.id and (
+        guardian is None or GuardianPermission.HOMEWORK not in guardian.permissions
+    ):
         raise ForbiddenError("homework_role", "Only the student or a guardian can submit")
     row, tutoring = await find_homework(session, student_id, homework_id)
     if tutoring.tutor_id == user.id:

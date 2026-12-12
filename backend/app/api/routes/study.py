@@ -10,7 +10,7 @@ from sqlalchemy import select
 from app.api.deps import CurrentUser, SessionDep
 from app.api.errors import ERROR_RESPONSES
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
-from app.domain.permissions import Action, can
+from app.domain.permissions import GuardianPermission
 from app.models import Lesson, LessonEntry, LessonEntryKind, LessonStatus
 from app.models.base import utcnow
 from app.services import audit, students
@@ -57,13 +57,14 @@ async def access(session: SessionDep, user: CurrentUser, lesson_id: UUID) -> Stu
     tutor = lesson.tutor_id == user.id
     parent = not tutor and student.user_id != user.id
     # Another tutor of this student has no access to this lesson's content.
-    if not tutor and parent and facts.effective_guardian(user.id) is None:
+    guardian = facts.effective_guardian(user.id) if parent else None
+    if parent and guardian is None:
         raise NotFoundError("lesson_not_found", "Lesson not found")
 
     readable: set[LessonEntryKind] = set()
-    if can(user.id, Action.STUDENT_HOMEWORK, facts):
+    if not parent or (guardian is not None and GuardianPermission.HOMEWORK in guardian.permissions):
         readable.add(LessonEntryKind.TOPIC)
-    if can(user.id, Action.STUDENT_FEEDBACK, facts):
+    if not parent or (guardian is not None and GuardianPermission.FEEDBACK in guardian.permissions):
         readable.update((LessonEntryKind.NOTE, LessonEntryKind.FEEDBACK))
     if not readable:
         raise ForbiddenError("study_access", "No access to lesson study records")

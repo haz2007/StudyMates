@@ -8,6 +8,7 @@ from app.models.homework import Homework
 from app.models.homework_file import HomeworkFile
 from app.models.invitation import Invitation, InvitationKind, InvitationStatus
 from app.models.lesson import Lesson, LessonSeries, LessonStatus
+from app.models.payment import LessonCharge, LessonPayment
 from app.models.rules import SchedulingRule
 from app.models.schedule import (
     BusyBlock,
@@ -32,9 +33,11 @@ __all__ = [
     "InvitationKind",
     "InvitationStatus",
     "Lesson",
+    "LessonCharge",
     "LessonEntry",
     "LessonEntryKind",
     "LessonFormat",
+    "LessonPayment",
     "LessonSeries",
     "LessonStatus",
     "ParentProfile",

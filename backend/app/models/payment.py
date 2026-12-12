@@ -1,0 +1,31 @@
+from datetime import date, datetime
+from uuid import UUID
+
+from sqlalchemy import CheckConstraint, ForeignKey, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.models.base import Base
+
+
+class LessonCharge(Base):
+    __tablename__ = "lesson_charges"
+    __table_args__ = (CheckConstraint("amount_kopecks > 0", name="positive_amount"),)
+
+    lesson_id: Mapped[UUID] = mapped_column(
+        ForeignKey("lessons.id", ondelete="CASCADE"), primary_key=True
+    )
+    amount_kopecks: Mapped[int]
+    due_on: Mapped[date | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class LessonPayment(Base):
+    __tablename__ = "lesson_payments"
+    __table_args__ = (CheckConstraint("amount_kopecks > 0", name="positive_amount"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    lesson_id: Mapped[UUID] = mapped_column(
+        ForeignKey("lesson_charges.lesson_id", ondelete="CASCADE"), index=True
+    )
+    amount_kopecks: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

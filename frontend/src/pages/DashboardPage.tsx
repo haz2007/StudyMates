@@ -15,6 +15,7 @@ import { LESSON_STATUS, lessonWhen } from "@/lib/lessons";
 import { allows } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
+import { PaymentSummary } from "./payments/PaymentSummary";
 import { DashboardWeek } from "./DashboardWeek";
 import { ManualBlocksCard } from "./schedule/ManualBlocksCard";
 
@@ -381,6 +382,7 @@ export function DashboardPage() {
           )}
         </div>
       </div>
+      {has("tutor") ? <PaymentSummary /> : null}
     </>
   );
 }

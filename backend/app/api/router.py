@@ -9,6 +9,7 @@ from app.api.routes import (
     invitations,
     lessons,
     me,
+    payments,
     schedule,
     students,
     study,
@@ -28,3 +29,4 @@ api_router.include_router(lessons.router)
 api_router.include_router(homework.router)
 api_router.include_router(study.router)
 api_router.include_router(homework_files.router)
+api_router.include_router(payments.router)
