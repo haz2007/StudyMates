@@ -14,7 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { useInvitations } from "@/api/invitations";
 import { useLessons } from "@/api/lessons";
@@ -31,6 +31,9 @@ import { LESSON_STATUS, lessonWhen } from "@/lib/lessons";
 import { allows } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
+import { DashboardWeek } from "./DashboardWeek";
+import { ManualBlocksCard } from "./schedule/ManualBlocksCard";
+
 type Todo = {
   id: string;
   text: string;
@@ -46,6 +49,9 @@ type Todo = {
  */
 export function DashboardPage() {
   const me = useCurrentUser();
+  const navigate = useNavigate();
+  const [action, setAction] = useState<"book" | "busy">();
+  const [booking, setBooking] = useState("");
   const has = (role: Role) => me.roles.includes(role);
 
   const calendar = useCalendar(undefined);
@@ -54,15 +60,19 @@ export function DashboardPage() {
   const student = useStudent(me.student?.id);
   const children = useChildren(has("parent"));
   const [ahead] = useState(() => ({
-    start: new Date().toISOString(),
+    start: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+    now: Date.now(),
     end: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
   }));
-  const lessons = useLessons(ahead);
-  const upcoming = (lessons.data ?? []).filter(
+  const lessons = useLessons({ start: ahead.start, end: ahead.end });
+  const activeLessons = (lessons.data ?? []).filter(
     (lesson) => lesson.status === "requested" || lesson.status === "confirmed",
   );
+  const upcoming = activeLessons.filter(
+    (lesson) => Date.parse(lesson.starts_at) >= ahead.now,
+  );
   const nextLesson = upcoming
-    .filter((lesson) => Date.parse(lesson.starts_at) >= Date.parse(ahead.start))
+    .slice()
     .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
   const requests = upcoming.filter((lesson) =>
     lesson.allowed_actions.includes("lesson.confirm"),
@@ -284,12 +294,101 @@ export function DashboardPage() {
     ),
   };
 
+  const bookingOptions = [
+    ...(students.data ?? []).map((item) => ({
+      href: `/app/lessons/book/${item.id}?student=${item.student.id}`,
+      label: `${item.student.full_name} · ${item.subject}`,
+    })),
+    ...(student.data?.tutorings ?? []).map((item) => ({
+      href: `/app/lessons/book/${item.id}?student=${student.data?.id}`,
+      label: `${item.tutor_name} · ${item.subject}`,
+    })),
+  ];
+  const canClose = allows(
+    calendar.data?.allowed_actions ?? [],
+    "calendar.manage",
+  );
+
   return (
     <>
-      <PageHeader
-        title={`Здравствуйте, ${me.full_name}!`}
-        description="Отсюда можно попасть во все разделы StudyMates."
-      />
+      <PageHeader title={`Здравствуйте, ${me.full_name}!`} />
+      <div className="flex flex-wrap gap-2">
+        {has("tutor") || bookingOptions.length > 0 ? (
+          <Button
+            aria-expanded={action === "book"}
+            onClick={() => setAction(action === "book" ? undefined : "book")}
+          >
+            {has("tutor") ? "Назначить занятие" : "Записаться на занятие"}
+          </Button>
+        ) : null}
+        {canClose ? (
+          <Button
+            variant="outline"
+            aria-expanded={action === "busy"}
+            onClick={() => setAction(action === "busy" ? undefined : "busy")}
+          >
+            Закрыть время
+          </Button>
+        ) : null}
+      </div>
+      {action === "book" ? (
+        <Card>
+          <CardTitle>Выбор участника и предмета</CardTitle>
+          {bookingOptions.length > 0 ? (
+            <form
+              className="flex flex-wrap items-end gap-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (bookingOptions.some((option) => option.href === booking))
+                  void navigate(booking);
+              }}
+            >
+              <label className="grid gap-1 text-sm font-semibold">
+                С кем занятие
+                <select
+                  className="max-w-full rounded-lg border border-ink/15 bg-white p-2"
+                  value={booking}
+                  onChange={(event) => setBooking(event.target.value)}
+                  required
+                >
+                  <option value="">Выберите участника</option>
+                  {bookingOptions.map((option) => (
+                    <option key={option.href} value={option.href}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Button type="submit" disabled={!booking}>
+                Выбрать время
+              </Button>
+            </form>
+          ) : students.isPending ? (
+            <p className="text-sm text-ink-muted">Загружаем учеников…</p>
+          ) : students.isError ? (
+            <Button
+              variant="outline"
+              className="self-start"
+              onClick={() => void students.refetch()}
+            >
+              Повторить загрузку учеников
+            </Button>
+          ) : (
+            <Button asChild variant="outline" className="self-start">
+              <Link to="/app/tutor?tab=invite">Пригласить ученика</Link>
+            </Button>
+          )}
+        </Card>
+      ) : null}
+      {action === "busy" && canClose ? (
+        <ManualBlocksCard
+          studentId={undefined}
+          sourceId={
+            calendar.data?.sources.find((source) => source.kind === "manual")
+              ?.id
+          }
+        />
+      ) : null}
       {nextLesson ? (
         <section
           aria-labelledby="dashboard-next-lesson"
@@ -330,6 +429,7 @@ export function DashboardPage() {
         </section>
       ) : null}
       {todos.length > 0 ? <TodoCard todos={todos} /> : null}
+      {roles.length > 0 ? <DashboardWeek lessons={activeLessons} /> : null}
       {roles.map((role) => (
         <Section key={role} title={ROLE_LABELS[role]}>
           {roleTiles[role]}

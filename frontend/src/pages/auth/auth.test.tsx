@@ -124,7 +124,13 @@ describe("authentication", () => {
       screen
         .getAllByRole("heading", { level: 2 })
         .map((heading) => heading.textContent),
-    ).toEqual(["На очереди", "Родитель", "Репетитор", "Расписание и профиль"]);
+    ).toEqual([
+      "На очереди",
+      "Общая неделя",
+      "Родитель",
+      "Репетитор",
+      "Расписание и профиль",
+    ]);
 
     await user.click(screen.getByRole("link", { name: "Репетитор" }));
 
