@@ -11,6 +11,7 @@ import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { HomePage } from "@/pages/HomePage";
 import { InvitePage } from "@/pages/InvitePage";
+import { LessonsPage } from "@/pages/lessons/LessonsPage";
 import { BookLessonPage } from "@/pages/lessons/BookLessonPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ParentPage } from "@/pages/parent/ParentPage";
@@ -81,6 +82,7 @@ export const routes: RouteObject[] = [
             path: "schedule/template/:sourceId",
             element: <TemplateEditorPage />,
           },
+          { path: "lessons", element: <LessonsPage /> },
           { path: "lessons/book/:tutoringId", element: <BookLessonPage /> },
           { path: "profile", element: <ProfilePage /> },
         ],

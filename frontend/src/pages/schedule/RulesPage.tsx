@@ -58,6 +58,8 @@ import {
 
 import { RuleCard } from "./RuleCard";
 
+import { ScheduleTabLink } from "./ScheduleTabLink";
+
 const AvailabilityCalendar = lazy(() =>
   import("./AvailabilityCalendar").then((module) => ({
     default: module.AvailabilityCalendar,
@@ -388,9 +390,26 @@ function RulesEditor({
     </>
   );
 
+  const scheduleHref = studentId
+    ? `/app/students/${studentId}/schedule`
+    : "/app/schedule";
+
   return (
     <Tabs
       label="Правила и свободное время"
+      beforeTabs={
+        <>
+          <ScheduleTabLink to={scheduleHref}>Календарь</ScheduleTabLink>
+          <ScheduleTabLink to={`${scheduleHref}?tab=sources`}>
+            Источники
+          </ScheduleTabLink>
+          {canManage || calendar.places.length > 0 ? (
+            <ScheduleTabLink to={`${scheduleHref}?tab=places`}>
+              Места
+            </ScheduleTabLink>
+          ) : null}
+        </>
+      }
       tabs={[
         { id: "free", label: "Свободное время", content: freeTime },
         {

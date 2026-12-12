@@ -1,31 +1,16 @@
-import {
-  Baby,
-  CalendarClock,
-  CalendarDays,
-  CalendarRange,
-  ChevronRight,
-  GraduationCap,
-  Send,
-  ShieldCheck,
-  TriangleAlert,
-  UserPlus,
-  UserRound,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router";
+import { TriangleAlert } from "lucide-react";
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { useInvitations } from "@/api/invitations";
 import { useLessons } from "@/api/lessons";
 import { useCalendar } from "@/api/schedule";
-import { useChildren, useStudent, useTutorStudents } from "@/api/students";
+import { useStudent, useTutorStudents } from "@/api/students";
 import type { Role } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { preferredRole, ROLES } from "@/features/activeRole";
 import { useCurrentUser } from "@/features/currentUser";
-import { plural, ROLE_LABELS } from "@/lib/format";
+import { plural } from "@/lib/format";
 import { LESSON_STATUS, lessonWhen } from "@/lib/lessons";
 import { allows } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
@@ -42,15 +27,22 @@ type Todo = {
   urgent?: boolean;
 };
 
-/**
- * /app: the home of the account. What needs doing first, then a way into every
- * section, grouped by role; the role used last time comes first.
- */
 export function DashboardPage() {
   const me = useCurrentUser();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const [adding, setAdding] = useState(false);
-  const [action, setAction] = useState<"book" | "busy">();
+  const [openAction, setOpenAction] = useState<"book" | "busy">();
+  const action =
+    openAction ?? (params.get("add") === "lesson" ? "book" : undefined);
+  function setAction(next?: "book" | "busy") {
+    setOpenAction(next);
+    if (params.has("add")) {
+      const remaining = new URLSearchParams(params);
+      remaining.delete("add");
+      setParams(remaining, { replace: true });
+    }
+  }
   const [booking, setBooking] = useState("");
   const has = (role: Role) => me.roles.includes(role);
 
@@ -58,7 +50,6 @@ export function DashboardPage() {
   const invitations = useInvitations();
   const students = useTutorStudents(has("tutor"));
   const student = useStudent(me.student?.id);
-  const children = useChildren(has("parent"));
   const [ahead] = useState(() => ({
     start: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
     now: Date.now(),
@@ -68,7 +59,7 @@ export function DashboardPage() {
   const activeLessons = (lessons.data ?? []).filter(
     (lesson) => lesson.status === "requested" || lesson.status === "confirmed",
   );
-  const canBook = has("tutor") || Boolean(student.data?.tutorings.length);
+  const canBook = has("tutor") || has("student");
   const upcoming = activeLessons.filter(
     (lesson) => Date.parse(lesson.starts_at) >= ahead.now,
   );
@@ -119,7 +110,7 @@ export function DashboardPage() {
     todos.push({
       id: "lesson-requests",
       text: `${requests} ${plural(requests, ["заявка на занятие ждёт", "заявки на занятия ждут", "заявок на занятия ждут"])} вашего подтверждения.`,
-      to: "/app/tutor?tab=lessons",
+      to: "/app/lessons?tab=requests",
       action: "Открыть",
       urgent: true,
     });
@@ -190,110 +181,6 @@ export function DashboardPage() {
       });
     }
   }
-
-  const first = preferredRole(me.roles);
-  const roles = ROLES.filter(has).sort(
-    (a, b) => Number(b === first) - Number(a === first),
-  );
-
-  const roleTiles: Record<Role, ReactNode> = {
-    tutor: (
-      <>
-        <Tile
-          to="/app/tutor"
-          icon={Users}
-          title="Ученики"
-          description="Предметы, цены и длительность занятий"
-          meta={count(students.data?.length, ["ученик", "ученика", "учеников"])}
-        />
-        <Tile
-          to="/app/tutor?tab=lessons"
-          icon={CalendarRange}
-          title="Занятия"
-          description="Заявки, подтверждённые занятия, переносы"
-          meta={
-            lessons.data === undefined
-              ? undefined
-              : upcoming.length === 0
-                ? "Впереди занятий нет"
-                : `${upcoming.length} впереди`
-          }
-        />
-        <Tile
-          to="/app/tutor?tab=invite"
-          icon={UserPlus}
-          title="Пригласить ученика"
-          description="Ссылка или письмо с вашими условиями"
-        />
-        <Tile
-          to="/app/tutor?tab=invitations"
-          icon={Send}
-          title="Приглашения"
-          description="Кто уже принял, а кто ещё нет"
-          meta={invitations.data ? waiting(sentByTutor) : undefined}
-        />
-      </>
-    ),
-    student: (
-      <>
-        <Tile
-          to="/app/student"
-          icon={GraduationCap}
-          title="Репетиторы"
-          description="С кем и по каким предметам вы занимаетесь"
-          meta={count(student.data?.tutorings.length, [
-            "репетитор",
-            "репетитора",
-            "репетиторов",
-          ])}
-        />
-        <Tile
-          to="/app/student?tab=lessons"
-          icon={CalendarRange}
-          title="Занятия"
-          description="Запись к репетитору, переносы и отмены"
-          meta={
-            lessons.data === undefined
-              ? undefined
-              : upcoming.length === 0
-                ? "Впереди занятий нет"
-                : `${upcoming.length} впереди`
-          }
-        />
-        <Tile
-          to="/app/student?tab=parents"
-          icon={ShieldCheck}
-          title="Родители"
-          description="Кто из родителей что видит"
-          meta={count(guardians?.length, ["родитель", "родителя", "родителей"])}
-        />
-        <Tile
-          to="/app/student?tab=invitations"
-          icon={Send}
-          title="Приглашения"
-          description="Отправленные родителям"
-          meta={invitations.data ? waiting(sentToParents) : undefined}
-        />
-      </>
-    ),
-    parent: (
-      <>
-        <Tile
-          to="/app/parent"
-          icon={Users}
-          title="Дети"
-          description="Их репетиторы и ваш доступ к учёбе"
-          meta={count(children.data?.length, ["ребёнок", "ребёнка", "детей"])}
-        />
-        <Tile
-          to="/app/parent?tab=add"
-          icon={Baby}
-          title="Добавить ребёнка"
-          description="Профиль для ребёнка без своего аккаунта"
-        />
-      </>
-    ),
-  };
 
   const bookingOptions = [
     ...(students.data ?? []).map((item) => ({
@@ -396,7 +283,7 @@ export function DashboardPage() {
             </div>
           ) : null}
         </header>
-        {action === "book" ? (
+        {action === "book" && canBook ? (
           <Card className="mx-4 mt-4 sm:mx-6">
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle>Выбор участника и предмета</CardTitle>
@@ -437,19 +324,25 @@ export function DashboardPage() {
                   Выбрать время
                 </Button>
               </form>
-            ) : students.isPending ? (
+            ) : (has("tutor") ? students : student).isPending ? (
               <p className="text-sm text-ink-muted">Загружаем учеников…</p>
-            ) : students.isError ? (
+            ) : (has("tutor") ? students : student).isError ? (
               <Button
                 variant="outline"
                 className="self-start"
-                onClick={() => void students.refetch()}
+                onClick={() =>
+                  void (has("tutor") ? students : student).refetch()
+                }
               >
                 Повторить загрузку учеников
               </Button>
             ) : (
               <Button asChild variant="outline" className="self-start">
-                <Link to="/app/tutor?tab=invite">Пригласить ученика</Link>
+                <Link
+                  to={has("tutor") ? "/app/tutor?tab=invite" : "/app/student"}
+                >
+                  {has("tutor") ? "Пригласить ученика" : "Мои репетиторы"}
+                </Link>
               </Button>
             )}
           </Card>
@@ -475,7 +368,9 @@ export function DashboardPage() {
           </div>
         ) : null}
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.34fr)]">
-          {roles.length > 0 ? <DashboardWeek lessons={activeLessons} /> : null}
+          {me.roles.length > 0 ? (
+            <DashboardWeek lessons={activeLessons} />
+          ) : null}
           {todos.length > 0 ? (
             <TodoCard todos={todos} />
           ) : (
@@ -486,72 +381,8 @@ export function DashboardPage() {
           )}
         </div>
       </div>
-      <details className="rounded-2xl border border-ink/10 bg-white p-4">
-        <summary className="cursor-pointer font-bold">Все разделы</summary>
-        <div className="mt-4 grid gap-5">
-          {roles.map((role) => (
-            <Section key={role} title={ROLE_LABELS[role]}>
-              {roleTiles[role]}
-            </Section>
-          ))}
-          <Section title="Расписание и профиль">
-            <Tile
-              to="/app/schedule"
-              icon={CalendarDays}
-              title="Расписание пар"
-              description="Пары и другие занятия по неделям"
-              meta={
-                sources === undefined
-                  ? undefined
-                  : sources.length === 0
-                    ? "Ещё не добавлено"
-                    : `${sources.length} ${plural(sources.length, ["источник", "источника", "источников"])}`
-              }
-            />
-            <Tile
-              to="/app/schedule/rules"
-              icon={CalendarClock}
-              title="Свободное время"
-              description="Когда можно заниматься с учётом дороги и ваших правил"
-              meta={
-                rules === undefined
-                  ? undefined
-                  : rules.length === 0
-                    ? "Правил пока нет"
-                    : `${rules.length} ${plural(rules.length, ["правило", "правила", "правил"])}`
-              }
-            />
-            <Tile
-              to="/app/profile"
-              icon={UserRound}
-              title="Профиль"
-              description="Имя, часовой пояс и роли"
-              meta={
-                me.roles.length < ROLES.length
-                  ? "Можно добавить роль"
-                  : undefined
-              }
-            />
-          </Section>
-        </div>
-      </details>
     </>
   );
-}
-
-/** "3 ученика", "Пока никого"; nothing while the list loads. */
-function count(
-  value: number | undefined,
-  forms: [string, string, string],
-): string | undefined {
-  if (value === undefined) return undefined;
-  return value === 0 ? "Пока никого" : `${value} ${plural(value, forms)}`;
-}
-
-function waiting(value: number): string {
-  return value === 0
-    ? "Ничего не ждёт ответа"
-    : `${value} ${plural(value, ["ждёт", "ждут", "ждут"])} ответа`;
 }
 
 function TodoCard({ todos }: { todos: Todo[] }) {
@@ -596,59 +427,5 @@ function TodoCard({ todos }: { todos: Todo[] }) {
         ))}
       </ul>
     </Card>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-base font-extrabold tracking-tight text-ink">
-        {title}
-      </h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {children}
-      </div>
-    </section>
-  );
-}
-
-function Tile({
-  to,
-  icon: Icon,
-  title,
-  description,
-  meta,
-}: {
-  to: string;
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  meta?: string;
-}) {
-  return (
-    <Link
-      to={to}
-      className="group flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-ink/10 transition-[translate,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-300/60 focus-visible:ring-3 focus-visible:ring-brand-300 focus-visible:outline-none active:translate-y-0"
-    >
-      <span
-        aria-hidden="true"
-        className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-500 transition-colors group-hover:bg-brand-500 group-hover:text-white"
-      >
-        <Icon className="size-5" />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-bold">{title}</span>
-        <span className="text-sm text-ink-muted">{description}</span>
-        {meta ? (
-          <span className="mt-1 text-xs font-semibold text-brand-600">
-            {meta}
-          </span>
-        ) : null}
-      </span>
-      <ChevronRight
-        aria-hidden="true"
-        className="size-5 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5"
-      />
-    </Link>
   );
 }

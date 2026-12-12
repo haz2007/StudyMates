@@ -20,17 +20,22 @@ export function Tabs({
   tabs,
   label,
   param = "tab",
+  beforeTabs,
+  afterTabs,
 }: {
   tabs: Tab[];
   label: string;
   param?: string;
+  beforeTabs?: ReactNode;
+  afterTabs?: ReactNode;
 }) {
   const [params, setParams] = useSearchParams();
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
   const current = tabs.find((tab) => tab.id === params.get(param)) ?? tabs[0];
   if (!current) return null;
-  if (tabs.length === 1) return <>{current.content}</>;
+  if (tabs.length === 1 && !beforeTabs && !afterTabs)
+    return <>{current.content}</>;
 
   function open(tab: Tab) {
     setParams(
@@ -64,38 +69,42 @@ export function Tabs({
 
   return (
     <div className="flex flex-col gap-5">
-      <div
-        ref={list}
-        role="tablist"
-        aria-label={label}
-        onKeyDown={onKeyDown}
-        className="flex gap-1 self-start overflow-x-auto rounded-xl bg-ink/5 p-1 max-sm:self-stretch"
-      >
-        {tabs.map((tab) => {
-          const selected = tab === current;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              id={`${id}-${tab.id}`}
-              data-tab={tab.id}
-              aria-selected={selected}
-              aria-controls={`${id}-${tab.id}-panel`}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => open(tab)}
-              className={cn(
-                "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 outline-none select-none focus-visible:ring-3 focus-visible:ring-brand-300",
-                selected
-                  ? "bg-white text-ink shadow-sm"
-                  : "text-ink-muted hover:bg-white/60 hover:text-ink",
-              )}
-            >
-              {tab.label}
-              {tab.badge}
-            </button>
-          );
-        })}
+      <div className="flex gap-1 self-start overflow-x-auto rounded-xl bg-ink/5 p-1 max-sm:self-stretch">
+        {beforeTabs}
+        <div
+          ref={list}
+          role="tablist"
+          aria-label={label}
+          onKeyDown={onKeyDown}
+          className="flex shrink-0 gap-1"
+        >
+          {tabs.map((tab) => {
+            const selected = tab === current;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`${id}-${tab.id}`}
+                data-tab={tab.id}
+                aria-selected={selected}
+                aria-controls={`${id}-${tab.id}-panel`}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => open(tab)}
+                className={cn(
+                  "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 outline-none select-none focus-visible:ring-3 focus-visible:ring-brand-300",
+                  selected
+                    ? "bg-white text-ink shadow-sm"
+                    : "text-ink-muted hover:bg-white/60 hover:text-ink",
+                )}
+              >
+                {tab.label}
+                {tab.badge}
+              </button>
+            );
+          })}
+        </div>
+        {afterTabs}
       </div>
       <div
         key={current.id}

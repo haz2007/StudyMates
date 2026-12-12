@@ -1,4 +1,4 @@
-import { ArrowLeft, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -7,7 +7,6 @@ import { useCalendar } from "@/api/schedule";
 import { useStudent, useTutorStudents } from "@/api/students";
 import { PageHeader } from "@/components/AppLayout";
 import { EmptyState, Loading, QueryError } from "@/components/states";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { TabCount, Tabs } from "@/components/ui/tabs";
 import { useCurrentUser } from "@/features/currentUser";
@@ -16,6 +15,7 @@ import { allows } from "@/lib/permissions";
 import { AddIcsCard } from "./AddIcsCard";
 import { PlacesCard } from "./PlacesCard";
 import { ManualBlocksCard } from "./ManualBlocksCard";
+import { ScheduleTabLink } from "./ScheduleTabLink";
 import { SourcesCard } from "./SourcesCard";
 
 // FullCalendar is large: it loads only when a calendar is opened.
@@ -81,6 +81,9 @@ export function SchedulePage() {
   // Blocks typed in by hand have their own card; the sources tab lists imports.
   const imported = sources.filter((source) => source.kind !== "manual");
   const manualSource = sources.find((source) => source.kind === "manual");
+  const rulesHref = studentId
+    ? `/app/schedule/rules?student=${studentId}`
+    : "/app/schedule/rules";
   const title = student.data
     ? `Расписание: ${student.data.full_name}`
     : studentId
@@ -94,20 +97,18 @@ export function SchedulePage() {
         title={title}
         description="Пары и другие дела, когда заниматься нельзя. По ним подбирается время занятий."
       />
-      <Button asChild variant="outline" className="self-start">
-        <Link
-          to={
-            studentId
-              ? `/app/schedule/rules?student=${studentId}`
-              : "/app/schedule/rules"
-          }
-        >
-          <SlidersHorizontal aria-hidden="true" />
-          Правила и свободное время
-        </Link>
-      </Button>
       <Tabs
         label="Расписание"
+        afterTabs={
+          <>
+            <ScheduleTabLink to={rulesHref}>Свободное время</ScheduleTabLink>
+            <ScheduleTabLink
+              to={`${rulesHref}${studentId ? "&" : "?"}tab=rules`}
+            >
+              Правила
+            </ScheduleTabLink>
+          </>
+        }
         tabs={[
           {
             id: "calendar",

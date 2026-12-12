@@ -38,17 +38,34 @@ const AHEAD_DAYS = 90;
  */
 export function LessonsCard({
   studentId,
+  filter,
   emptyHint = "Занятий пока нет.",
 }: {
   studentId?: string;
+  filter?: "requests" | "upcoming" | "history";
   emptyHint?: string;
 }) {
   const me = useCurrentUser();
-  const [range] = useState(() => ({
-    start: new Date(Date.now() - DAY).toISOString(),
-    end: new Date(Date.now() + AHEAD_DAYS * DAY).toISOString(),
-  }));
+  const [now] = useState(() => Date.now());
+  const range = {
+    start: new Date(
+      now - (filter === "history" ? AHEAD_DAYS : 1) * DAY,
+    ).toISOString(),
+    end: new Date(
+      now + (filter === "history" ? 0 : AHEAD_DAYS) * DAY,
+    ).toISOString(),
+  };
   const lessons = useLessons(range, studentId);
+  const futureHistory = useLessons(
+    filter === "history"
+      ? {
+          start: new Date(now).toISOString(),
+          end: new Date(now + AHEAD_DAYS * DAY).toISOString(),
+        }
+      : null,
+    studentId,
+  );
+  const error = lessons.error ?? futureHistory.error;
   const confirm = useConfirmLesson();
   const cancel = useCancelLesson();
   const cancelSeries = useCancelSeries();
@@ -56,7 +73,25 @@ export function LessonsCard({
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [reason, setReason] = useState("");
 
-  const items = lessons.data ?? [];
+  const items = [
+    ...new Map(
+      [
+        ...(lessons.data ?? []),
+        ...(filter === "history" ? (futureHistory.data ?? []) : []),
+      ].map((lesson) => [lesson.id, lesson]),
+    ).values(),
+  ].filter((lesson) => {
+    const hasEnded = Date.parse(lesson.ends_at) <= now;
+    if (filter === "requests")
+      return lesson.status === "requested" && !hasEnded;
+    if (filter === "upcoming")
+      return lesson.status === "confirmed" && !hasEnded;
+    if (filter === "history")
+      return (
+        hasEnded || ["done", "cancelled", "missed"].includes(lesson.status)
+      );
+    return true;
+  });
   const requests = items.filter((lesson) =>
     lesson.allowed_actions.includes("lesson.confirm"),
   ).length;
@@ -68,16 +103,22 @@ export function LessonsCard({
         <CardDescription>
           {requests > 0
             ? `${requests} ${plural(requests, ["заявка ждёт", "заявки ждут", "заявок ждут"])} вашего подтверждения.`
-            : "Ближайшие три месяца."}
+            : filter === "history"
+              ? "Последние три месяца."
+              : "Ближайшие три месяца."}
         </CardDescription>
       </CardHeader>
       <FormError error={confirm.error ?? cancel.error ?? cancelSeries.error} />
-      {lessons.isPending ? (
+      {lessons.isPending ||
+      (filter === "history" && futureHistory.isPending) ? (
         <Loading />
-      ) : lessons.error ? (
+      ) : error ? (
         <QueryError
-          error={lessons.error}
-          onRetry={() => void lessons.refetch()}
+          error={error}
+          onRetry={() => {
+            void lessons.refetch();
+            if (filter === "history") void futureHistory.refetch();
+          }}
         />
       ) : items.length === 0 ? (
         <EmptyState>{emptyHint}</EmptyState>

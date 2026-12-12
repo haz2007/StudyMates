@@ -120,20 +120,13 @@ describe("authentication", () => {
 
     await screen.findByRole("heading", { name: "Здравствуйте, Анна Петрова!" });
     await screen.findByRole("heading", { name: "Требует внимания" });
-    await user.click(screen.getByText("Все разделы"));
-    expect(
-      screen
-        .getAllByRole("heading", { level: 2 })
-        .map((heading) => heading.textContent),
-    ).toEqual([
-      "Общая неделя",
-      "Требует внимания",
-      "Родитель",
-      "Репетитор",
-      "Расписание и профиль",
-    ]);
-
-    await user.click(screen.getByRole("link", { name: "Репетитор" }));
+    const role = screen.getByRole("combobox", { name: "Роль" });
+    expect(role).toHaveValue("parent");
+    expect(screen.getByRole("link", { name: "Дети" })).toHaveAttribute(
+      "href",
+      "/app/parent",
+    );
+    await user.selectOptions(role, "tutor");
 
     await screen.findByRole("heading", { name: "Кабинет репетитора" });
     expect(router.state.location.pathname).toBe("/app/tutor");

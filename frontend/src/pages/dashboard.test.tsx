@@ -31,7 +31,7 @@ describe("home page", () => {
     localStorage.clear();
   });
 
-  it("puts what needs doing first and leads into every section", async () => {
+  it("puts what needs doing first and leads into the main sections", async () => {
     mockApi({
       "GET /api/me": { body: makeMe() },
       "GET /api/tutor/students": { body: [] },
@@ -76,7 +76,6 @@ describe("home page", () => {
     await screen.findByRole("heading", { name: "Здравствуйте, Анна Петрова!" });
     // Every list has loaded once the last nudge shows up.
     await screen.findByText(/^1 приглашение ждёт ответа/);
-    await screen.findByText("Пока никого");
     expect(
       todos().getByText("Не удалось обновить расписание «ВШЭ»."),
     ).toBeInTheDocument();
@@ -92,21 +91,20 @@ describe("home page", () => {
     // An invitation is out already: no nudge to invite the first student.
     expect(todos().queryByRole("link", { name: "Пригласить" })).toBeNull();
 
-    await user.click(screen.getByText("Все разделы"));
-    expect(screen.getByRole("link", { name: /^Ученики/ })).toHaveTextContent(
-      "Пока никого",
+    const nav = within(
+      screen.getByRole("navigation", { name: "Основные разделы" }),
     );
-    expect(
-      screen.getByRole("link", { name: /^Приглашения/ }),
-    ).toHaveTextContent("1 ждёт ответа");
-    expect(
-      screen.getByRole("link", { name: /^Расписание пар/ }),
-    ).toHaveTextContent("1 источник");
-
-    await user.click(screen.getByRole("link", { name: /^Пригласить ученика/ }));
-    await screen.findByRole("heading", { name: "Кабинет репетитора" });
-    expect(router.state.location.pathname).toBe("/app/tutor");
-    expect(router.state.location.search).toBe("?tab=invite");
+    expect(nav.getByRole("link", { name: "Ученики" })).toHaveAttribute(
+      "href",
+      "/app/tutor",
+    );
+    expect(nav.getByRole("link", { name: "Расписание" })).toHaveAttribute(
+      "href",
+      "/app/schedule",
+    );
+    await user.click(nav.getByRole("link", { name: "Занятия" }));
+    expect(router.state.location.pathname).toBe("/app/lessons");
+    expect(await screen.findByRole("tab", { name: "Заявки" })).toBeVisible();
   });
 
   it("asks a student about a parent waiting for consent", async () => {
@@ -147,7 +145,7 @@ describe("home page", () => {
         },
       },
     });
-    const { user } = renderApp("/app");
+    renderApp("/app");
 
     expect(
       await screen.findByText("Ольга Кузнецова просит доступ к вашей учёбе."),
@@ -159,10 +157,10 @@ describe("home page", () => {
     expect(
       await todos().findByRole("link", { name: "Добавить" }),
     ).toHaveAttribute("href", "/app/schedule?tab=sources");
-    await user.click(screen.getByText("Все разделы"));
-    expect(screen.getByRole("link", { name: /^Родители/ })).toHaveTextContent(
-      "1 родитель",
+    expect(screen.getByRole("link", { name: "Репетиторы" })).toHaveAttribute(
+      "href",
+      "/app/student",
     );
-    expect(screen.queryByRole("heading", { name: "Репетитор" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Ученики" })).toBeNull();
   });
 });
