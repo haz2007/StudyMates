@@ -826,6 +826,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/students/{student_id}/homework": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Homework */
+        get: operations["list_homework_api_students__student_id__homework_get"];
+        put?: never;
+        /** Assign Homework */
+        post: operations["assign_homework_api_students__student_id__homework_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{student_id}/homework/{homework_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Homework */
+        post: operations["submit_homework_api_students__student_id__homework__homework_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{student_id}/homework/{homework_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Homework */
+        post: operations["review_homework_api_students__student_id__homework__homework_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -866,6 +918,18 @@ export interface components {
              * @description Students only
              */
             birth_date?: string | null;
+        };
+        /** AssignmentIn */
+        AssignmentIn: {
+            /**
+             * Tutoring Id
+             * Format: uuid
+             */
+            tutoring_id: string;
+            /** Instructions */
+            instructions: string;
+            /** Due At */
+            due_at?: string | null;
         };
         /** AvailabilityOut */
         AvailabilityOut: {
@@ -1328,6 +1392,39 @@ export interface components {
             version: string;
             checks: components["schemas"]["HealthChecks"];
         };
+        /** HomeworkOut */
+        HomeworkOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Subject */
+            subject: string;
+            /** Instructions */
+            instructions: string;
+            /** Due At */
+            due_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Submission */
+            submission: string | null;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Submitted By Parent */
+            submitted_by_parent: boolean | null;
+            /** Review */
+            review: string | null;
+            /** Accepted */
+            accepted: boolean | null;
+            /** Can Submit */
+            can_submit: boolean;
+            /** Can Review */
+            can_review: boolean;
+        };
         /**
          * IcsSourceCreate
          * @description A link to a feed (kept in sync) or the text of an .ics file (imported once).
@@ -1708,6 +1805,13 @@ export interface components {
              */
             birth_date?: string | null;
         };
+        /** ReviewIn */
+        ReviewIn: {
+            /** Text */
+            text: string;
+            /** Accepted */
+            accepted: boolean;
+        };
         /**
          * Role
          * @enum {string}
@@ -1921,6 +2025,11 @@ export interface components {
             /** Duration Minutes */
             duration_minutes: number;
             format: components["schemas"]["LessonFormat"];
+        };
+        /** SubmissionIn */
+        SubmissionIn: {
+            /** Text */
+            text: string;
         };
         /** SyncChanges */
         SyncChanges: {
@@ -3869,6 +3978,144 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LessonOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_homework_api_students__student_id__homework_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assign_homework_api_students__student_id__homework_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    submit_homework_api_students__student_id__homework__homework_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmissionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_homework_api_students__student_id__homework__homework_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"];
                 };
             };
             /** @description Error */

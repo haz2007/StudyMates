@@ -4,6 +4,7 @@ from app.models.audit import AuditLog
 from app.models.auth import PasswordResetToken, RefreshSession
 from app.models.base import Base
 from app.models.guardian import GuardianLink
+from app.models.homework import Homework
 from app.models.invitation import Invitation, InvitationKind, InvitationStatus
 from app.models.lesson import Lesson, LessonSeries, LessonStatus
 from app.models.rules import SchedulingRule
@@ -23,6 +24,7 @@ __all__ = [
     "Base",
     "BusyBlock",
     "GuardianLink",
+    "Homework",
     "Invitation",
     "InvitationKind",
     "InvitationStatus",

@@ -9,6 +9,7 @@ import { allows } from "@/lib/permissions";
 
 import { EditStudentCard } from "./EditStudentCard";
 import { GuardiansCard } from "./GuardiansCard";
+import { HomeworkCard } from "./HomeworkCard";
 import { InviteGuardianCard } from "./InviteGuardianCard";
 import { TutoringsCard } from "./TutoringsCard";
 
@@ -49,6 +50,13 @@ export function StudentOverview({
           emptyHint="Занятий пока нет. Записаться можно на вкладке «Репетиторы»."
         />
       ),
+    });
+  }
+  if (can("student.homework")) {
+    tabs.push({
+      id: "homework",
+      label: "Домашние задания",
+      content: <HomeworkCard student={student} />,
     });
   }
   if (showGuardians || inviteGuardian) {
