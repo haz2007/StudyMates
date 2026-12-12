@@ -878,6 +878,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lessons/{lesson_id}/study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Entries */
+        get: operations["list_entries_api_lessons__lesson_id__study_get"];
+        put?: never;
+        /** Add Entry */
+        post: operations["add_entry_api_lessons__lesson_id__study_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons/{lesson_id}/study/{entry_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Topic */
+        post: operations["resolve_topic_api_lessons__lesson_id__study__entry_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{student_id}/homework/{homework_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Files */
+        get: operations["list_files_api_students__student_id__homework__homework_id__files_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{student_id}/homework/{homework_id}/files/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prepare Upload */
+        post: operations["prepare_upload_api_students__student_id__homework__homework_id__files_prepare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{student_id}/homework/{homework_id}/files/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upload */
+        put: operations["upload_api_students__student_id__homework__homework_id__files_upload_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{student_id}/homework/{homework_id}/files/{side}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download */
+        get: operations["download_api_students__student_id__homework__homework_id__files__side__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1302,6 +1405,18 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorDetail"];
         };
+        /** FileIn */
+        FileIn: {
+            /** Name */
+            name: string;
+        };
+        /** FileLink */
+        FileLink: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+        };
         /**
          * GuardianInvitationCreate
          * @description A tutor or a student invites a parent of the student.
@@ -1391,6 +1506,13 @@ export interface components {
             /** Version */
             version: string;
             checks: components["schemas"]["HealthChecks"];
+        };
+        /** HomeworkFilesOut */
+        HomeworkFilesOut: {
+            assignment: components["schemas"]["FileLink"] | null;
+            submission: components["schemas"]["FileLink"] | null;
+            /** Upload Side */
+            upload_side: ("assignment" | "submission") | null;
         };
         /** HomeworkOut */
         HomeworkOut: {
@@ -1549,6 +1671,37 @@ export interface components {
              */
             reason: string;
         };
+        /** LessonEntryIn */
+        LessonEntryIn: {
+            kind: components["schemas"]["LessonEntryKind"];
+            /** Text */
+            text: string;
+        };
+        /**
+         * LessonEntryKind
+         * @enum {string}
+         */
+        LessonEntryKind: "topic" | "note" | "feedback";
+        /** LessonEntryOut */
+        LessonEntryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["LessonEntryKind"];
+            /** Text */
+            text: string;
+            /** By Parent */
+            by_parent: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Resolved At */
+            resolved_at: string | null;
+        };
         /**
          * LessonFormat
          * @enum {string}
@@ -1632,6 +1785,15 @@ export interface components {
          * @enum {string}
          */
         LessonStatus: "requested" | "confirmed" | "done" | "cancelled" | "missed";
+        /** LessonStudyOut */
+        LessonStudyOut: {
+            /** Entries */
+            entries: components["schemas"]["LessonEntryOut"][];
+            /** Writable */
+            writable: components["schemas"]["LessonEntryKind"][];
+            /** Can Resolve */
+            can_resolve: boolean;
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -2299,6 +2461,11 @@ export interface components {
             /** Duration Minutes */
             duration_minutes?: number | null;
             format?: components["schemas"]["LessonFormat"] | null;
+        };
+        /** UploadLink */
+        UploadLink: {
+            /** Url */
+            url: string;
         };
         /** VerdictOut */
         VerdictOut: {
@@ -4117,6 +4284,235 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HomeworkOut"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_entries_api_lessons__lesson_id__study_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonStudyOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_entry_api_lessons__lesson_id__study_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonEntryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonEntryOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resolve_topic_api_lessons__lesson_id__study__entry_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonEntryOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_files_api_students__student_id__homework__homework_id__files_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkFilesOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    prepare_upload_api_students__student_id__homework__homework_id__files_prepare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadLink"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_api_students__student_id__homework__homework_id__files_upload_put: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path: {
+                student_id: string;
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    download_api_students__student_id__homework__homework_id__files__side__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+                homework_id: string;
+                side: "assignment" | "submission";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

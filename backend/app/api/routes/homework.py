@@ -4,13 +4,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, status
 from pydantic import AwareDatetime, BaseModel, StringConstraints
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.api.deps import CurrentUser, SessionDep
 from app.api.errors import ERROR_RESPONSES
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.domain.permissions import Action
-from app.models import Homework, TutorStudent
+from app.models import Homework, HomeworkFile, TutorStudent
 from app.models.base import utcnow
 from app.services import audit, students
 
@@ -136,13 +136,19 @@ async def submit_homework(
     )
     if student.user_id != user.id and facts.effective_guardian(user.id) is None:
         raise ForbiddenError("homework_role", "Only the student or a guardian can submit")
-    row, tutoring = await _locked(session, student_id, homework_id)
+    row, tutoring = await find_homework(session, student_id, homework_id)
     if tutoring.tutor_id == user.id:
         raise ForbiddenError("homework_role", "The assigning tutor cannot submit this homework")
     if row.submission is not None and row.accepted is not False:
         raise ConflictError("homework_state", "This homework is already submitted")
     row.submission = body.text
+    await session.execute(
+        delete(HomeworkFile).where(
+            HomeworkFile.homework_id == row.id, HomeworkFile.side == "submission"
+        )
+    )
     row.submitted_at = utcnow()
+    row.submitted_by_id = user.id
     row.submitted_by_parent = student.user_id != user.id
     row.accepted = None
     row.review = None
@@ -169,7 +175,7 @@ async def review_homework(
     tutoring_ids = {item.id for item in student.tutorings if item.tutor_id == user.id}
     if not tutoring_ids:
         raise ForbiddenError("homework_role", "Only the assigned tutor can review homework")
-    row, tutoring = await _locked(session, student_id, homework_id, tutoring_ids=tutoring_ids)
+    row, tutoring = await find_homework(session, student_id, homework_id, tutoring_ids=tutoring_ids)
     if row.submission is None or row.accepted is not None:
         raise ConflictError("homework_state", "This homework is not awaiting review")
     row.review = body.text
@@ -187,12 +193,13 @@ async def review_homework(
     return result
 
 
-async def _locked(
+async def find_homework(
     session: SessionDep,
     student_id: UUID,
     homework_id: UUID,
     *,
     tutoring_ids: set[UUID] | None = None,
+    lock: bool = True,
 ) -> tuple[Homework, TutorStudent]:
     query = (
         select(Homework, TutorStudent)
@@ -201,7 +208,9 @@ async def _locked(
     )
     if tutoring_ids is not None:
         query = query.where(Homework.tutoring_id.in_(tutoring_ids))
-    result = (await session.execute(query.with_for_update(of=Homework))).one_or_none()
+    if lock:
+        query = query.with_for_update(of=Homework)
+    result = (await session.execute(query)).one_or_none()
     if result is None:
         raise NotFoundError("homework_not_found", "Homework not found")
     return result[0], result[1]

@@ -2970,6 +2970,419 @@
           }
         }
       }
+    },
+    "/api/lessons/{lesson_id}/study": {
+      "get": {
+        "tags": [
+          "study"
+        ],
+        "summary": "List Entries",
+        "operationId": "list_entries_api_lessons__lesson_id__study_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lesson Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonStudyOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "study"
+        ],
+        "summary": "Add Entry",
+        "operationId": "add_entry_api_lessons__lesson_id__study_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lesson Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonEntryIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonEntryOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lessons/{lesson_id}/study/{entry_id}/resolve": {
+      "post": {
+        "tags": [
+          "study"
+        ],
+        "summary": "Resolve Topic",
+        "operationId": "resolve_topic_api_lessons__lesson_id__study__entry_id__resolve_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lesson Id"
+            }
+          },
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonEntryOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/students/{student_id}/homework/{homework_id}/files": {
+      "get": {
+        "tags": [
+          "homework"
+        ],
+        "summary": "List Files",
+        "operationId": "list_files_api_students__student_id__homework__homework_id__files_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Student Id"
+            }
+          },
+          {
+            "name": "homework_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Homework Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeworkFilesOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/students/{student_id}/homework/{homework_id}/files/prepare": {
+      "post": {
+        "tags": [
+          "homework"
+        ],
+        "summary": "Prepare Upload",
+        "operationId": "prepare_upload_api_students__student_id__homework__homework_id__files_prepare_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Student Id"
+            }
+          },
+          {
+            "name": "homework_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Homework Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadLink"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/students/{student_id}/homework/{homework_id}/files/upload": {
+      "put": {
+        "tags": [
+          "homework"
+        ],
+        "summary": "Upload",
+        "operationId": "upload_api_students__student_id__homework__homework_id__files_upload_put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Student Id"
+            }
+          },
+          {
+            "name": "homework_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Homework Id"
+            }
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 2500,
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/students/{student_id}/homework/{homework_id}/files/{side}": {
+      "get": {
+        "tags": [
+          "homework"
+        ],
+        "summary": "Download",
+        "operationId": "download_api_students__student_id__homework__homework_id__files__side__get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Student Id"
+            }
+          },
+          {
+            "name": "homework_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Homework Id"
+            }
+          },
+          {
+            "name": "side",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "assignment",
+                "submission"
+              ],
+              "type": "string",
+              "title": "Side"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3927,6 +4340,39 @@
         ],
         "title": "ErrorResponse"
       },
+      "FileIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "FileIn"
+      },
+      "FileLink": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ],
+        "title": "FileLink"
+      },
       "GuardianInvitationCreate": {
         "properties": {
           "kind": {
@@ -4080,6 +4526,52 @@
           "checks"
         ],
         "title": "HealthResponse"
+      },
+      "HomeworkFilesOut": {
+        "properties": {
+          "assignment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upload_side": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "assignment",
+                  "submission"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Side"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assignment",
+          "submission",
+          "upload_side"
+        ],
+        "title": "HomeworkFilesOut"
       },
       "HomeworkOut": {
         "properties": {
@@ -4535,6 +5027,81 @@
         "type": "object",
         "title": "LessonCancelIn"
       },
+      "LessonEntryIn": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LessonEntryKind"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "LessonEntryIn"
+      },
+      "LessonEntryKind": {
+        "type": "string",
+        "enum": [
+          "topic",
+          "note",
+          "feedback"
+        ],
+        "title": "LessonEntryKind"
+      },
+      "LessonEntryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LessonEntryKind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "by_parent": {
+            "type": "boolean",
+            "title": "By Parent"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "by_parent",
+          "created_at",
+          "resolved_at"
+        ],
+        "title": "LessonEntryOut"
+      },
       "LessonFormat": {
         "type": "string",
         "enum": [
@@ -4686,6 +5253,35 @@
           "missed"
         ],
         "title": "LessonStatus"
+      },
+      "LessonStudyOut": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LessonEntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "writable": {
+            "items": {
+              "$ref": "#/components/schemas/LessonEntryKind"
+            },
+            "type": "array",
+            "title": "Writable"
+          },
+          "can_resolve": {
+            "type": "boolean",
+            "title": "Can Resolve"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries",
+          "writable",
+          "can_resolve"
+        ],
+        "title": "LessonStudyOut"
       },
       "LoginRequest": {
         "properties": {
@@ -6415,6 +7011,19 @@
         },
         "type": "object",
         "title": "UpdateTutoringRequest"
+      },
+      "UploadLink": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "UploadLink"
       },
       "VerdictOut": {
         "properties": {

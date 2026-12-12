@@ -16,6 +16,8 @@ import { fieldClasses, Input, Select } from "@/components/ui/input";
 import { useCurrentUser } from "@/features/currentUser";
 import { formatDateTime } from "@/lib/format";
 
+import { HomeworkFiles } from "./HomeworkFiles";
+
 export function HomeworkCard({ student }: { student: StudentDetail }) {
   const me = useCurrentUser();
   const tutorings = student.tutorings.filter((item) => item.tutor_id === me.id);
@@ -183,6 +185,11 @@ function HomeworkRow({
           <p className="break-words whitespace-pre-wrap">{item.review}</p>
         </div>
       ) : null}
+      <HomeworkFiles
+        studentId={studentId}
+        homeworkId={item.id}
+        revision={item.submitted_at}
+      />
       {item.can_submit || item.can_review ? (
         <form
           className="grid gap-2"

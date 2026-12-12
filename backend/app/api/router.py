@@ -5,11 +5,13 @@ from app.api.routes import (
     guardian_links,
     health,
     homework,
+    homework_files,
     invitations,
     lessons,
     me,
     schedule,
     students,
+    study,
     tutor,
 )
 
@@ -24,3 +26,5 @@ api_router.include_router(invitations.router)
 api_router.include_router(schedule.router)
 api_router.include_router(lessons.router)
 api_router.include_router(homework.router)
+api_router.include_router(study.router)
+api_router.include_router(homework_files.router)

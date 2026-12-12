@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { LessonStudy } from "@/components/LessonStudy";
 import { useCurrentUser } from "@/features/currentUser";
 import { LESSON_STATUS, lessonWhen } from "@/lib/lessons";
 import { plural } from "@/lib/format";
@@ -241,6 +242,9 @@ export function LessonsCard({
                     </Button>
                   </div>
                 )}
+                {lesson.status === "confirmed" || lesson.status === "done" ? (
+                  <LessonStudy lessonId={lesson.id} />
+                ) : null}
               </li>
             );
           })}

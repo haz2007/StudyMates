@@ -52,3 +52,43 @@ async def list_work(client: AsyncClient, path: str) -> dict[str, object]:
     assert response.status_code == 200, response.text
     [item] = response.json()
     return dict(item)
+
+
+async def test_files_are_scoped_and_upload_links_cannot_be_reused(
+    make_client: ClientFactory,
+) -> None:
+    tutor, student, stranger = (make_client() for _ in range(3))
+    me = await tutor_with_student(tutor, student)
+    await register(stranger, "tutor")
+    [tutoring] = (await tutor.get("/api/tutor/students")).json()
+    path = f"/api/students/{me['student']['id']}/homework"
+    item = (
+        await tutor.post(
+            path, json={"tutoring_id": tutoring["id"], "instructions": "Read the file"}
+        )
+    ).json()
+    work = f"{path}/{item['id']}"
+    files = f"{work}/files"
+    assert (await student.post(f"{files}/prepare", json={"name": "help.txt"})).status_code == 403
+    assert (await tutor.post(f"{files}/prepare", json={"name": "../x"})).status_code == 422
+    prepared = await tutor.post(f"{files}/prepare", json={"name": "work.txt"})
+    assert prepared.status_code == 200, prepared.text
+    upload = prepared.json()["url"]
+    assert (await student.put(upload, content=b"unauthorized")).status_code == 403
+    assert (await tutor.put(upload, content=b"x" * (5 * 1024 * 1024 + 1))).status_code == 413
+    assert (await tutor.put(upload, content=b"Task 12")).status_code == 204
+    assert (await tutor.put(upload, content=b"New task")).status_code == 409
+    downloaded = await student.get(f"{files}/assignment")
+    assert downloaded.content == b"Task 12"
+    assert downloaded.headers["content-disposition"].startswith("attachment;")
+    assert (await stranger.get(f"{files}/assignment")).status_code == 404
+
+    await student.post(f"{work}/submit", json={"text": "My answer"})
+    response = await student.post(f"{files}/prepare", json={"name": "answer.txt"})
+    assert response.status_code == 200, response.text
+    old_url = response.json()["url"]
+    assert (await student.put(old_url, content=b"Answer")).status_code == 204
+    await tutor.post(f"{work}/review", json={"text": "Try again", "accepted": False})
+    await student.post(f"{work}/submit", json={"text": "New answer"})
+    assert (await student.put(old_url, content=b"Old answer")).status_code == 403
+    assert (await tutor.get(f"{files}/submission")).status_code == 404

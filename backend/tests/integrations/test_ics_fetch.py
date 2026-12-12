@@ -2,6 +2,7 @@
 
 import asyncio
 import ipaddress
+import socket
 import ssl
 from collections.abc import Iterable
 from typing import Any
@@ -273,7 +274,11 @@ class TestFetch:
 
         assert error.value.code == "timeout"
 
-    async def test_unknown_host(self) -> None:
+    async def test_unknown_host(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        async def unknown(*args: object, **kwargs: object) -> None:
+            raise socket.gaierror(socket.EAI_NONAME, "Host not found")
+
+        monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", unknown)
         with pytest.raises(IcsFetchError) as error:
             await ics_fetch.resolve("does-not-exist.invalid", 443)
 
