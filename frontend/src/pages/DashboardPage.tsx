@@ -27,7 +27,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { preferredRole, ROLES } from "@/features/activeRole";
 import { useCurrentUser } from "@/features/currentUser";
 import { plural, ROLE_LABELS } from "@/lib/format";
-import { lessonWhen } from "@/lib/lessons";
+import { LESSON_STATUS, lessonWhen } from "@/lib/lessons";
 import { allows } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +61,9 @@ export function DashboardPage() {
   const upcoming = (lessons.data ?? []).filter(
     (lesson) => lesson.status === "requested" || lesson.status === "confirmed",
   );
+  const nextLesson = upcoming
+    .filter((lesson) => Date.parse(lesson.starts_at) >= Date.parse(ahead.start))
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
   const requests = upcoming.filter((lesson) =>
     lesson.allowed_actions.includes("lesson.confirm"),
   ).length;
@@ -287,6 +290,45 @@ export function DashboardPage() {
         title={`Здравствуйте, ${me.full_name}!`}
         description="Отсюда можно попасть во все разделы StudyMates."
       />
+      {nextLesson ? (
+        <section
+          aria-labelledby="dashboard-next-lesson"
+          className="flex flex-wrap items-center gap-4 rounded-2xl border border-brand-300/50 bg-brand-50 p-4 sm:p-5"
+        >
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-white text-brand-600">
+            <CalendarClock aria-hidden="true" className="size-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2
+              id="dashboard-next-lesson"
+              className="text-sm font-semibold text-brand-600"
+            >
+              Ближайшее занятие
+            </h2>
+            <p className="text-lg font-extrabold">{nextLesson.subject}</p>
+            <p className="text-sm text-ink-muted first-letter:uppercase">
+              {lessonWhen(nextLesson)} ·{" "}
+              {nextLesson.tutor_id === me.id
+                ? nextLesson.student_name
+                : nextLesson.tutor_name}{" "}
+              · {LESSON_STATUS[nextLesson.status].label}
+            </p>
+          </div>
+          <Button asChild size="sm" variant="outline">
+            <Link
+              to={
+                nextLesson.tutor_id === me.id
+                  ? "/app/tutor?tab=lessons"
+                  : me.student?.id === nextLesson.student_id
+                    ? "/app/student?tab=lessons"
+                    : `/app/students/${nextLesson.student_id}?tab=lessons`
+              }
+            >
+              К занятиям
+            </Link>
+          </Button>
+        </section>
+      ) : null}
       {todos.length > 0 ? <TodoCard todos={todos} /> : null}
       {roles.map((role) => (
         <Section key={role} title={ROLE_LABELS[role]}>
@@ -353,7 +395,12 @@ function TodoCard({ todos }: { todos: Todo[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>На очереди</CardTitle>
+        <div className="flex items-center gap-2">
+          <CardTitle>На очереди</CardTitle>
+          <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-600">
+            {todos.length}
+          </span>
+        </div>
       </CardHeader>
       <ul className="flex flex-col divide-y divide-ink/5">
         {todos.map((todo) => (
@@ -392,7 +439,7 @@ function TodoCard({ todos }: { todos: Todo[] }) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-sm font-bold tracking-wide text-ink-muted uppercase">
+      <h2 className="text-base font-extrabold tracking-tight text-ink">
         {title}
       </h2>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -418,7 +465,7 @@ function Tile({
   return (
     <Link
       to={to}
-      className="group flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-ink/5 transition-[translate,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-300/60 focus-visible:ring-3 focus-visible:ring-brand-300 focus-visible:outline-none active:translate-y-0"
+      className="group flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-ink/10 transition-[translate,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-300/60 focus-visible:ring-3 focus-visible:ring-brand-300 focus-visible:outline-none active:translate-y-0"
     >
       <span
         aria-hidden="true"
