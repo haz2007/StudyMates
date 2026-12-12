@@ -173,3 +173,48 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+.sm-app header a[aria-current="page"] {
+  background: var(--color-brand-50);
+  color: var(--color-brand-600);
+}
+
+.fc .fc-col-header-cell-cushion {
+  padding: 0.5rem 0.25rem;
+  font-weight: 700;
+}
+
+.fc .fc-col-header-cell.fc-day-today {
+  background: var(--color-brand-50);
+  color: var(--color-brand-600);
+}
+
+.fc .fc-timegrid-slot-label-cushion {
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fc .fc-timegrid-now-indicator-arrow.sm-now {
+  color: var(--color-ink);
+}
+
+@media (max-width: 39.99rem) {
+  .fc .fc-header-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .fc .fc-header-toolbar > :nth-child(2) {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+
+  .fc .fc-button {
+    padding-inline: 0.45rem;
+    font-size: 0.8125rem;
+  }
+
+  .fc .fc-col-header-cell-cushion {
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+}

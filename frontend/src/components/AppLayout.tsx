@@ -22,9 +22,9 @@ export function AppLayout() {
   const roles = ROLES.filter((role) => me.roles.includes(role));
 
   return (
-    <div className="min-h-dvh">
-      <header className="border-b border-ink/5 bg-white/80 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+    <div className="sm-app min-h-dvh">
+      <header className="border-b border-ink/10 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3 sm:px-6">
           <Link to="/app" aria-label="StudyMates, на главную">
             <Logo className="h-8 w-auto" />
           </Link>
@@ -40,7 +40,7 @@ export function AppLayout() {
               ))}
             </nav>
           ) : null}
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex min-w-0 items-center gap-1">
             <Button asChild variant="ghost" size="sm">
               <NavLink to="/app" end>
                 <House aria-hidden="true" />
@@ -49,16 +49,18 @@ export function AppLayout() {
               </NavLink>
             </Button>
             <Button asChild variant="ghost" size="sm">
-              <NavLink to="/app/schedule" end>
+              <NavLink to="/app/schedule">
                 <CalendarDays aria-hidden="true" />
                 <span className="hidden sm:inline">Расписание</span>
                 <span className="sr-only sm:hidden">Расписание</span>
               </NavLink>
             </Button>
             <Button asChild variant="ghost" size="sm">
-              <NavLink to="/app/profile">
+              <NavLink to="/app/profile" aria-label="Профиль">
                 <UserRound aria-hidden="true" />
-                <span className="max-w-40 truncate">{me.full_name}</span>
+                <span className="hidden max-w-36 truncate md:inline">
+                  {me.full_name}
+                </span>
               </NavLink>
             </Button>
             <Button asChild variant="ghost" size="icon">
@@ -69,7 +71,7 @@ export function AppLayout() {
           </div>
         </div>
       </header>
-      <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:py-8">
+      <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
     </div>

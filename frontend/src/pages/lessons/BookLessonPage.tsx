@@ -176,7 +176,7 @@ export function BookLessonPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-surface p-2">
             <Button
               variant="outline"
               size="icon"
@@ -186,7 +186,7 @@ export function BookLessonPage() {
             >
               <ChevronLeft aria-hidden="true" />
             </Button>
-            <span className="font-semibold">
+            <span className="text-center text-sm font-bold sm:text-base">
               {formatDay(new Date(week.range.start))} — {formatDay(lastDay)}
             </span>
             <Button
@@ -212,12 +212,12 @@ export function BookLessonPage() {
               следующую.
             </EmptyState>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="grid gap-3 md:grid-cols-2">
               {byDay(starts).map(([key, times]) => (
                 <section
                   key={key}
                   aria-label={formatDay(times[0]!)}
-                  className="flex flex-col gap-2"
+                  className="flex flex-col gap-3 rounded-xl border border-ink/10 bg-surface/50 p-3"
                 >
                   <h3 className="text-sm font-bold first-letter:uppercase">
                     {formatDay(times[0]!)}
@@ -232,7 +232,7 @@ export function BookLessonPage() {
                           variant={on ? "default" : "outline"}
                           aria-pressed={on}
                           onClick={() => setPicked(time)}
-                          className="tabular-nums"
+                          className="min-h-9 min-w-16 tabular-nums"
                         >
                           {formatTime(time)}
                         </Button>
@@ -244,7 +244,7 @@ export function BookLessonPage() {
             </div>
           )}
           {picked && duration ? (
-            <div className="sticky bottom-4 flex flex-wrap items-center gap-3 rounded-xl bg-white p-3 shadow-md ring-1 ring-ink/10">
+            <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 p-3 shadow-md ring-1 ring-brand-300">
               <span className="font-semibold first-letter:uppercase">
                 {formatDay(picked)}, {formatTime(picked)}–
                 {formatTime(new Date(picked.getTime() + duration * MINUTE))}
