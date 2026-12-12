@@ -119,14 +119,15 @@ describe("authentication", () => {
     const { router, user } = renderApp("/app");
 
     await screen.findByRole("heading", { name: "Здравствуйте, Анна Петрова!" });
-    await screen.findByRole("heading", { name: "На очереди" });
+    await screen.findByRole("heading", { name: "Требует внимания" });
+    await user.click(screen.getByText("Все разделы"));
     expect(
       screen
         .getAllByRole("heading", { level: 2 })
         .map((heading) => heading.textContent),
     ).toEqual([
-      "На очереди",
       "Общая неделя",
+      "Требует внимания",
       "Родитель",
       "Репетитор",
       "Расписание и профиль",

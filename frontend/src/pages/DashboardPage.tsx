@@ -21,7 +21,6 @@ import { useLessons } from "@/api/lessons";
 import { useCalendar } from "@/api/schedule";
 import { useChildren, useStudent, useTutorStudents } from "@/api/students";
 import type { Role } from "@/api/types";
-import { PageHeader } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { preferredRole, ROLES } from "@/features/activeRole";
@@ -50,6 +49,7 @@ type Todo = {
 export function DashboardPage() {
   const me = useCurrentUser();
   const navigate = useNavigate();
+  const [adding, setAdding] = useState(false);
   const [action, setAction] = useState<"book" | "busy">();
   const [booking, setBooking] = useState("");
   const has = (role: Role) => me.roles.includes(role);
@@ -68,6 +68,7 @@ export function DashboardPage() {
   const activeLessons = (lessons.data ?? []).filter(
     (lesson) => lesson.status === "requested" || lesson.status === "confirmed",
   );
+  const canBook = has("tutor") || Boolean(student.data?.tutorings.length);
   const upcoming = activeLessons.filter(
     (lesson) => Date.parse(lesson.starts_at) >= ahead.now,
   );
@@ -311,167 +312,229 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={`Здравствуйте, ${me.full_name}!`} />
-      <div className="flex flex-wrap gap-2">
-        {has("tutor") || bookingOptions.length > 0 ? (
-          <Button
-            aria-expanded={action === "book"}
-            onClick={() => setAction(action === "book" ? undefined : "book")}
-          >
-            {has("tutor") ? "Назначить занятие" : "Записаться на занятие"}
-          </Button>
-        ) : null}
-        {canClose ? (
-          <Button
-            variant="outline"
-            aria-expanded={action === "busy"}
-            onClick={() => setAction(action === "busy" ? undefined : "busy")}
-          >
-            Закрыть время
-          </Button>
-        ) : null}
-      </div>
-      {action === "book" ? (
-        <Card>
-          <CardTitle>Выбор участника и предмета</CardTitle>
-          {bookingOptions.length > 0 ? (
-            <form
-              className="flex flex-wrap items-end gap-3"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (bookingOptions.some((option) => option.href === booking))
-                  void navigate(booking);
-              }}
-            >
-              <label className="grid gap-1 text-sm font-semibold">
-                С кем занятие
-                <select
-                  className="max-w-full rounded-lg border border-ink/15 bg-white p-2"
-                  value={booking}
-                  onChange={(event) => setBooking(event.target.value)}
-                  required
-                >
-                  <option value="">Выберите участника</option>
-                  {bookingOptions.map((option) => (
-                    <option key={option.href} value={option.href}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Button type="submit" disabled={!booking}>
-                Выбрать время
-              </Button>
-            </form>
-          ) : students.isPending ? (
-            <p className="text-sm text-ink-muted">Загружаем учеников…</p>
-          ) : students.isError ? (
-            <Button
-              variant="outline"
-              className="self-start"
-              onClick={() => void students.refetch()}
-            >
-              Повторить загрузку учеников
-            </Button>
-          ) : (
-            <Button asChild variant="outline" className="self-start">
-              <Link to="/app/tutor?tab=invite">Пригласить ученика</Link>
-            </Button>
-          )}
-        </Card>
-      ) : null}
-      {action === "busy" && canClose ? (
-        <ManualBlocksCard
-          studentId={undefined}
-          sourceId={
-            calendar.data?.sources.find((source) => source.kind === "manual")
-              ?.id
-          }
-        />
-      ) : null}
-      {nextLesson ? (
-        <section
-          aria-labelledby="dashboard-next-lesson"
-          className="flex flex-wrap items-center gap-4 rounded-2xl border border-brand-300/50 bg-brand-50 p-4 sm:p-5"
-        >
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-white text-brand-600">
-            <CalendarClock aria-hidden="true" className="size-6" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2
-              id="dashboard-next-lesson"
-              className="text-sm font-semibold text-brand-600"
-            >
-              Ближайшее занятие
-            </h2>
-            <p className="text-lg font-extrabold">{nextLesson.subject}</p>
-            <p className="text-sm text-ink-muted first-letter:uppercase">
-              {lessonWhen(nextLesson)} ·{" "}
-              {nextLesson.tutor_id === me.id
-                ? nextLesson.student_name
-                : nextLesson.tutor_name}{" "}
-              · {LESSON_STATUS[nextLesson.status].label}
+      <div className="overflow-hidden rounded-[1.5rem] border border-ink/10 bg-white">
+        <header className="flex flex-wrap items-center justify-between gap-5 bg-brand-50 px-5 py-7 sm:px-8 sm:py-9">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink-muted first-letter:uppercase">
+              {new Intl.DateTimeFormat("ru-RU", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+              }).format(ahead.now)}
             </p>
+            <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Здравствуйте, {me.full_name}!
+            </h1>
+            {nextLesson ? (
+              <Link
+                className="mt-3 inline-block text-sm text-brand-600 hover:underline"
+                to={
+                  nextLesson.tutor_id === me.id
+                    ? "/app/tutor?tab=lessons"
+                    : me.student?.id === nextLesson.student_id
+                      ? "/app/student?tab=lessons"
+                      : `/app/students/${nextLesson.student_id}?tab=lessons`
+                }
+              >
+                <b>
+                  {lessonWhen(nextLesson)} · {nextLesson.subject}
+                </b>
+                {" · "}
+                {nextLesson.tutor_id === me.id
+                  ? nextLesson.student_name
+                  : nextLesson.tutor_name}
+                {" · "}
+                {LESSON_STATUS[nextLesson.status].label}
+              </Link>
+            ) : lessons.isSuccess ? (
+              <p className="mt-3 text-sm text-ink-muted">
+                Предстоящих занятий пока нет
+              </p>
+            ) : null}
           </div>
-          <Button asChild size="sm" variant="outline">
-            <Link
-              to={
-                nextLesson.tutor_id === me.id
-                  ? "/app/tutor?tab=lessons"
-                  : me.student?.id === nextLesson.student_id
-                    ? "/app/student?tab=lessons"
-                    : `/app/students/${nextLesson.student_id}?tab=lessons`
-              }
+          {canBook || canClose ? (
+            <div className="relative">
+              <Button
+                aria-expanded={adding}
+                aria-controls="dashboard-add-actions"
+                onClick={() => setAdding(!adding)}
+              >
+                <span aria-hidden="true">＋</span> Добавить
+              </Button>
+              <div
+                id="dashboard-add-actions"
+                hidden={!adding}
+                className="absolute left-0 z-10 mt-2 min-w-52 rounded-xl border border-ink/10 bg-white p-2 shadow-lg sm:right-0 sm:left-auto"
+              >
+                {canBook ? (
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start"
+                    onClick={() => {
+                      setAdding(false);
+                      setAction("book");
+                    }}
+                  >
+                    {has("tutor")
+                      ? "Назначить занятие"
+                      : "Записаться на занятие"}
+                  </Button>
+                ) : null}
+                {canClose ? (
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start"
+                    onClick={() => {
+                      setAdding(false);
+                      setAction("busy");
+                    }}
+                  >
+                    Закрыть время
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </header>
+        {action === "book" ? (
+          <Card className="mx-4 mt-4 sm:mx-6">
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Выбор участника и предмета</CardTitle>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setAction(undefined)}
+              >
+                Закрыть форму
+              </Button>
+            </CardHeader>
+            {bookingOptions.length > 0 ? (
+              <form
+                className="flex flex-wrap items-end gap-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (bookingOptions.some((option) => option.href === booking))
+                    void navigate(booking);
+                }}
+              >
+                <label className="grid gap-1 text-sm font-semibold">
+                  С кем занятие
+                  <select
+                    className="max-w-full rounded-lg border border-ink/15 bg-white p-2"
+                    value={booking}
+                    onChange={(event) => setBooking(event.target.value)}
+                    required
+                  >
+                    <option value="">Выберите участника</option>
+                    {bookingOptions.map((option) => (
+                      <option key={option.href} value={option.href}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Button type="submit" disabled={!booking}>
+                  Выбрать время
+                </Button>
+              </form>
+            ) : students.isPending ? (
+              <p className="text-sm text-ink-muted">Загружаем учеников…</p>
+            ) : students.isError ? (
+              <Button
+                variant="outline"
+                className="self-start"
+                onClick={() => void students.refetch()}
+              >
+                Повторить загрузку учеников
+              </Button>
+            ) : (
+              <Button asChild variant="outline" className="self-start">
+                <Link to="/app/tutor?tab=invite">Пригласить ученика</Link>
+              </Button>
+            )}
+          </Card>
+        ) : null}
+        {action === "busy" && canClose ? (
+          <div className="mx-4 mt-4 grid gap-2 sm:mx-6">
+            <Button
+              className="justify-self-end"
+              size="sm"
+              variant="ghost"
+              onClick={() => setAction(undefined)}
             >
-              К занятиям
-            </Link>
-          </Button>
-        </section>
-      ) : null}
-      {todos.length > 0 ? <TodoCard todos={todos} /> : null}
-      {roles.length > 0 ? <DashboardWeek lessons={activeLessons} /> : null}
-      {roles.map((role) => (
-        <Section key={role} title={ROLE_LABELS[role]}>
-          {roleTiles[role]}
-        </Section>
-      ))}
-      <Section title="Расписание и профиль">
-        <Tile
-          to="/app/schedule"
-          icon={CalendarDays}
-          title="Расписание пар"
-          description="Пары и другие занятия по неделям"
-          meta={
-            sources === undefined
-              ? undefined
-              : sources.length === 0
-                ? "Ещё не добавлено"
-                : `${sources.length} ${plural(sources.length, ["источник", "источника", "источников"])}`
-          }
-        />
-        <Tile
-          to="/app/schedule/rules"
-          icon={CalendarClock}
-          title="Свободное время"
-          description="Когда можно заниматься с учётом дороги и ваших правил"
-          meta={
-            rules === undefined
-              ? undefined
-              : rules.length === 0
-                ? "Правил пока нет"
-                : `${rules.length} ${plural(rules.length, ["правило", "правила", "правил"])}`
-          }
-        />
-        <Tile
-          to="/app/profile"
-          icon={UserRound}
-          title="Профиль"
-          description="Имя, часовой пояс и роли"
-          meta={
-            me.roles.length < ROLES.length ? "Можно добавить роль" : undefined
-          }
-        />
-      </Section>
+              Закрыть форму
+            </Button>
+            <ManualBlocksCard
+              studentId={undefined}
+              sourceId={
+                calendar.data?.sources.find(
+                  (source) => source.kind === "manual",
+                )?.id
+              }
+            />
+          </div>
+        ) : null}
+        <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.34fr)]">
+          {roles.length > 0 ? <DashboardWeek lessons={activeLessons} /> : null}
+          {todos.length > 0 ? (
+            <TodoCard todos={todos} />
+          ) : (
+            <Card className="order-first self-start lg:order-none">
+              <CardTitle>Требует внимания</CardTitle>
+              <p className="text-sm text-ink-muted">Срочных дел нет</p>
+            </Card>
+          )}
+        </div>
+      </div>
+      <details className="rounded-2xl border border-ink/10 bg-white p-4">
+        <summary className="cursor-pointer font-bold">Все разделы</summary>
+        <div className="mt-4 grid gap-5">
+          {roles.map((role) => (
+            <Section key={role} title={ROLE_LABELS[role]}>
+              {roleTiles[role]}
+            </Section>
+          ))}
+          <Section title="Расписание и профиль">
+            <Tile
+              to="/app/schedule"
+              icon={CalendarDays}
+              title="Расписание пар"
+              description="Пары и другие занятия по неделям"
+              meta={
+                sources === undefined
+                  ? undefined
+                  : sources.length === 0
+                    ? "Ещё не добавлено"
+                    : `${sources.length} ${plural(sources.length, ["источник", "источника", "источников"])}`
+              }
+            />
+            <Tile
+              to="/app/schedule/rules"
+              icon={CalendarClock}
+              title="Свободное время"
+              description="Когда можно заниматься с учётом дороги и ваших правил"
+              meta={
+                rules === undefined
+                  ? undefined
+                  : rules.length === 0
+                    ? "Правил пока нет"
+                    : `${rules.length} ${plural(rules.length, ["правило", "правила", "правил"])}`
+              }
+            />
+            <Tile
+              to="/app/profile"
+              icon={UserRound}
+              title="Профиль"
+              description="Имя, часовой пояс и роли"
+              meta={
+                me.roles.length < ROLES.length
+                  ? "Можно добавить роль"
+                  : undefined
+              }
+            />
+          </Section>
+        </div>
+      </details>
     </>
   );
 }
@@ -493,10 +556,10 @@ function waiting(value: number): string {
 
 function TodoCard({ todos }: { todos: Todo[] }) {
   return (
-    <Card>
+    <Card className="order-first self-start lg:order-none">
       <CardHeader>
         <div className="flex items-center gap-2">
-          <CardTitle>На очереди</CardTitle>
+          <CardTitle>Требует внимания</CardTitle>
           <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-600">
             {todos.length}
           </span>
@@ -508,7 +571,7 @@ function TodoCard({ todos }: { todos: Todo[] }) {
             key={todo.id}
             className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
           >
-            <span className="flex min-w-60 flex-1 items-start gap-3">
+            <span className="flex min-w-0 basis-full items-start gap-3">
               <span
                 aria-hidden="true"
                 className={cn(

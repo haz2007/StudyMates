@@ -42,7 +42,7 @@ export function DashboardWeek({ lessons }: { lessons: LessonOut[] }) {
   ].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 
   return (
-    <Card>
+    <Card className="min-w-0 self-start p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <CardTitle>Общая неделя</CardTitle>
@@ -82,7 +82,9 @@ export function DashboardWeek({ lessons }: { lessons: LessonOut[] }) {
       </div>
       <p className="text-xs text-ink-muted">
         <span className="mr-3 font-semibold text-brand-600">Занятия</span>
-        Пары и личная занятость
+        <span className="rounded bg-[#ebe8f3] px-1.5 py-0.5">
+          Пары и личная занятость
+        </span>
       </p>
       {busy.isPending ? (
         <p role="status" className="text-sm text-ink-muted">
@@ -94,65 +96,70 @@ export function DashboardWeek({ lessons }: { lessons: LessonOut[] }) {
           Не удалось загрузить личную занятость.
         </p>
       ) : null}
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-7">
-        {days.slice(0, 7).map((day, index) => {
-          const next = days[index + 1]!;
-          const entries = events.filter(
-            (event) =>
-              Date.parse(event.starts_at) < next.getTime() &&
-              Date.parse(event.ends_at) > day.getTime(),
-          );
-          const open = selected === index;
-          return (
-            <section
-              key={day.toISOString()}
-              className={cn(
-                "min-w-0 rounded-xl border border-ink/10 bg-surface/60 p-2.5",
-                day.toDateString() === today.toDateString() &&
-                  "border-brand-300 bg-brand-50",
-              )}
-            >
-              <h3 className="mb-2 text-sm font-bold first-letter:uppercase">
-                {formatDay(day)}
-              </h3>
-              <ul className="space-y-1.5">
-                {(open ? entries : entries.slice(0, 3)).map((event) => (
-                  <li
-                    key={event.key}
-                    className={cn(
-                      "rounded-md px-2 py-1 text-xs break-words",
-                      event.lesson
-                        ? "bg-brand-50 text-brand-600 ring-1 ring-brand-300/50"
-                        : "bg-white text-ink-muted",
-                    )}
-                  >
-                    <span className="block font-semibold tabular-nums">
-                      {formatTime(
-                        new Date(
-                          Math.max(day.getTime(), Date.parse(event.starts_at)),
-                        ),
+      <div className="overflow-x-auto pb-2">
+        <div className="grid min-w-[35rem] grid-cols-7 gap-1.5">
+          {days.slice(0, 7).map((day, index) => {
+            const next = days[index + 1]!;
+            const entries = events.filter(
+              (event) =>
+                Date.parse(event.starts_at) < next.getTime() &&
+                Date.parse(event.ends_at) > day.getTime(),
+            );
+            const open = selected === index;
+            return (
+              <section
+                key={day.toISOString()}
+                className={cn(
+                  "min-w-0 rounded-xl border border-ink/10 bg-surface/60 p-2.5",
+                  day.toDateString() === today.toDateString() &&
+                    "border-brand-300 bg-brand-50",
+                )}
+              >
+                <h3 className="mb-2 text-sm font-bold first-letter:uppercase">
+                  {formatDay(day)}
+                </h3>
+                <ul className="space-y-1.5">
+                  {(open ? entries : entries.slice(0, 3)).map((event) => (
+                    <li
+                      key={event.key}
+                      className={cn(
+                        "rounded-md px-2 py-1 text-xs break-words",
+                        event.lesson
+                          ? "bg-brand-50 text-brand-600 ring-1 ring-brand-300/50"
+                          : "bg-[#ebe8f3] text-ink-muted",
                       )}
-                    </span>
-                    {event.label}
-                  </li>
-                ))}
-              </ul>
-              {entries.length > 3 ? (
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  className="mt-2 text-xs font-semibold text-brand-600 underline"
-                  onClick={() => setSelected(open ? undefined : index)}
-                >
-                  {open ? "Свернуть" : `Ещё ${entries.length - 3}`}
-                </button>
-              ) : null}
-              {entries.length === 0 ? (
-                <p className="text-xs text-ink-muted">—</p>
-              ) : null}
-            </section>
-          );
-        })}
+                    >
+                      <span className="block font-semibold tabular-nums">
+                        {formatTime(
+                          new Date(
+                            Math.max(
+                              day.getTime(),
+                              Date.parse(event.starts_at),
+                            ),
+                          ),
+                        )}
+                      </span>
+                      {event.label}
+                    </li>
+                  ))}
+                </ul>
+                {entries.length > 3 ? (
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    className="mt-2 text-xs font-semibold text-brand-600 underline"
+                    onClick={() => setSelected(open ? undefined : index)}
+                  >
+                    {open ? "Свернуть" : `Ещё ${entries.length - 3}`}
+                  </button>
+                ) : null}
+                {entries.length === 0 ? (
+                  <p className="text-xs text-ink-muted">—</p>
+                ) : null}
+              </section>
+            );
+          })}
+        </div>
       </div>
     </Card>
   );

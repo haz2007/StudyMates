@@ -20,7 +20,7 @@ function calendar(overrides: Record<string, unknown> = {}) {
 
 function todos() {
   const card = screen
-    .getByRole("heading", { name: "На очереди" })
+    .getByRole("heading", { name: "Требует внимания" })
     .closest("section")!;
   return within(card);
 }
@@ -92,6 +92,7 @@ describe("home page", () => {
     // An invitation is out already: no nudge to invite the first student.
     expect(todos().queryByRole("link", { name: "Пригласить" })).toBeNull();
 
+    await user.click(screen.getByText("Все разделы"));
     expect(screen.getByRole("link", { name: /^Ученики/ })).toHaveTextContent(
       "Пока никого",
     );
@@ -146,7 +147,7 @@ describe("home page", () => {
         },
       },
     });
-    renderApp("/app");
+    const { user } = renderApp("/app");
 
     expect(
       await screen.findByText("Ольга Кузнецова просит доступ к вашей учёбе."),
@@ -158,6 +159,7 @@ describe("home page", () => {
     expect(
       await todos().findByRole("link", { name: "Добавить" }),
     ).toHaveAttribute("href", "/app/schedule?tab=sources");
+    await user.click(screen.getByText("Все разделы"));
     expect(screen.getByRole("link", { name: /^Родители/ })).toHaveTextContent(
       "1 родитель",
     );
