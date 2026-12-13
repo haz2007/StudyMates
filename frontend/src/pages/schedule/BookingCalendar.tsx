@@ -1,4 +1,5 @@
 import ruLocale from "@fullcalendar/core/locales/ru";
+import interactionPlugin from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import { useState } from "react";
@@ -12,7 +13,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import { useCurrentUser } from "@/features/currentUser";
 import { useReturnState } from "@/features/returnTo";
-import { formatTime, slotStarts } from "@/lib/lessons";
+import { formatDay, formatTime, slotStarts } from "@/lib/lessons";
 
 export function BookingCalendar({ studentId }: { studentId?: string }) {
   const me = useCurrentUser();
@@ -97,6 +98,19 @@ export function BookingCalendar({ studentId }: { studentId?: string }) {
   );
 }
 
+const SLOT_MS = 30 * 60 * 1000;
+
+function startWindows(starts: Date[]) {
+  const windows: { start: Date; end: Date }[] = [];
+  for (const start of starts) {
+    const end = new Date(start.getTime() + SLOT_MS);
+    const previous = windows.at(-1);
+    if (previous?.end.getTime() === start.getTime()) previous.end = end;
+    else windows.push({ start, end });
+  }
+  return windows;
+}
+
 function SlotWeek({
   tutoringId,
   studentId,
@@ -121,8 +135,8 @@ function SlotWeek({
   return (
     <>
       <p className="text-sm text-ink-muted">
-        Зелёные отметки — время, с которого можно начать занятие. В остальное
-        время запись недоступна.
+        Зелёная зона показывает, когда можно начать занятие. Нажмите на нужное
+        время или выберите его из списка.
       </p>
       {slots.error ? (
         <QueryError error={slots.error} onRetry={() => void slots.refetch()} />
@@ -136,7 +150,7 @@ function SlotWeek({
       <div className="min-w-0 overflow-x-auto">
         <div className="min-w-[34rem]">
           <FullCalendar
-            plugins={[timeGridPlugin]}
+            plugins={[timeGridPlugin, interactionPlugin]}
             locale={ruLocale}
             initialDate={initialDate}
             initialView="timeGridWeek"
@@ -151,16 +165,31 @@ function SlotWeek({
             scrollTime="09:00:00"
             height="min(65vh, 39rem)"
             displayEventTime={false}
-            events={starts.map((start) => ({
-              title: formatTime(start),
-              start,
-              end: new Date(start.getTime() + 30 * 60 * 1000),
-              backgroundColor: "#e7f2f0",
-              borderColor: "#6eb0a6",
-              textColor: "#0a5c50",
-              interactive: true,
-            }))}
-            eventClick={({ event }) => setAt(event.start?.toISOString())}
+            slotDuration="00:30:00"
+            events={[
+              ...startWindows(starts).map((window) => ({
+                ...window,
+                display: "background" as const,
+                backgroundColor: "#bfe5d6",
+              })),
+              ...(selected
+                ? [
+                    {
+                      start: selected,
+                      end: new Date(selected.getTime() + SLOT_MS),
+                      title: formatTime(selected),
+                      backgroundColor: "#0a5c50",
+                      borderColor: "#0a5c50",
+                    },
+                  ]
+                : []),
+            ]}
+            dateClick={({ date }) => {
+              const start = starts.find(
+                (candidate) => candidate.getTime() === date.getTime(),
+              );
+              setAt(start?.toISOString());
+            }}
             datesSet={({ start, end }) => {
               const next = {
                 start: start.toISOString(),
@@ -175,14 +204,32 @@ function SlotWeek({
           />
         </div>
       </div>
-      {selected ? (
-        <Link
-          className="self-start rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold text-white"
-          to={`/app/lessons/book/${tutoringId}?student=${studentId}&at=${encodeURIComponent(selected.toISOString())}`}
-          state={returnState}
-        >
-          Записаться на {formatTime(selected)}
-        </Link>
+      {starts.length ? (
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="grid gap-1 text-sm font-semibold">
+            Время начала
+            <Select
+              value={selected?.toISOString() ?? ""}
+              onChange={(event) => setAt(event.target.value || undefined)}
+            >
+              <option value="">Выберите время</option>
+              {starts.map((start) => (
+                <option key={start.toISOString()} value={start.toISOString()}>
+                  {formatDay(start)} · {formatTime(start)}
+                </option>
+              ))}
+            </Select>
+          </label>
+          {selected ? (
+            <Link
+              className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold text-white"
+              to={`/app/lessons/book/${tutoringId}?student=${studentId}&at=${encodeURIComponent(selected.toISOString())}`}
+              state={returnState}
+            >
+              Записаться на {formatTime(selected)}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
     </>
   );
