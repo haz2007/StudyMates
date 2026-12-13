@@ -53,7 +53,7 @@ async def booking_slots(
     session: SessionDep,
 ) -> AvailabilityOut:
     """When a lesson of this tutoring fits for both sides, for the tutor, the student or a
-    parent. The tutor's busy time reaches the student's side without titles."""
+    parent. Students and parents receive availability without the reasons for closure."""
     return await availability.booking_slots(session, user, tutoring_id, params)
 
 

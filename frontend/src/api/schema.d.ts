@@ -720,7 +720,7 @@ export interface paths {
         /**
          * Booking Slots
          * @description When a lesson of this tutoring fits for both sides, for the tutor, the student or a
-         *     parent. The tutor's busy time reaches the student's side without titles.
+         *     parent. Students and parents receive availability without the reasons for closure.
          */
         get: operations["booking_slots_api_lessons_slots__tutoring_id__get"];
         put?: never;

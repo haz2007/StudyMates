@@ -26,6 +26,12 @@ const BusyCalendar = lazy(() =>
   })),
 );
 
+const BookingCalendar = lazy(() =>
+  import("./BookingCalendar").then((module) => ({
+    default: module.BookingCalendar,
+  })),
+);
+
 /**
  * /app/schedule — your own busy time; /app/students/:studentId/schedule — a student's,
  * seen by their tutor or parent. What can be changed follows `allowed_actions`.
@@ -48,6 +54,16 @@ export function SchedulePage() {
     ).values(),
   ];
   const student = useStudent(studentId);
+  const childBookingAccess = student.data?.guardians.some(
+    (guardian) =>
+      guardian.guardian_id === me.id &&
+      guardian.permissions.schedule &&
+      guardian.consent_status !== "pending",
+  );
+  const showBooking = studentId
+    ? (me.student?.id === studentId || childBookingAccess) &&
+      student.data?.tutorings.some((item) => item.tutor_id !== me.id)
+    : Boolean(me.student || me.roles.includes("parent"));
 
   const { to, contextual } = useReturnTo(
     studentId ? `/app/students/${studentId}` : "/app",
@@ -144,6 +160,19 @@ export function SchedulePage() {
               </>
             ),
           },
+          ...(showBooking
+            ? [
+                {
+                  id: "booking",
+                  label: "Запись к репетитору",
+                  content: (
+                    <Suspense fallback={<Loading />}>
+                      <BookingCalendar studentId={studentId} />
+                    </Suspense>
+                  ),
+                },
+              ]
+            : []),
           {
             id: "sources",
             label: "Источники",

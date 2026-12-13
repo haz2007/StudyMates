@@ -32,7 +32,6 @@ from app.models.lesson import ACTIVE_STATUSES
 from app.schemas.availability import (
     AvailabilityOut,
     AvailabilityRequest,
-    ReasonOut,
     SlotSearch,
     TutoringSlotParams,
 )
@@ -268,29 +267,6 @@ async def lesson_sides(
     return people, (tutor_calendar if is_tutor else student_calendar).timezone
 
 
-def _without_partner_titles(result: AvailabilityOut) -> AvailabilityOut:
-    """What the tutor is busy with stays the tutor's: a student sees only that it is busy."""
-
-    def scrub(reason: ReasonOut) -> ReasonOut:
-        return reason.model_copy(update={"title": None}) if reason.side == Side.PARTNER else reason
-
-    explanation = result.explanation
-    return result.model_copy(
-        update={
-            "zones": [z.model_copy(update={"reason": scrub(z.reason)}) for z in result.zones],
-            "slots": [
-                s.model_copy(update={"reasons": [scrub(r) for r in s.reasons]})
-                for s in result.slots
-            ],
-            "explanation": None
-            if explanation is None
-            else explanation.model_copy(
-                update={"reasons": [scrub(r) for r in explanation.reasons]}
-            ),
-        }
-    )
-
-
 async def booking_slots(
     session: AsyncSession, actor: User, tutoring_id: UUID, params: TutoringSlotParams
 ) -> AvailabilityOut:
@@ -301,4 +277,14 @@ async def booking_slots(
     search = params.with_defaults(tutoring.duration_minutes, tutoring.lesson_format)
     people, timezone = await lesson_sides(session, actor, tutoring, student, search.window)
     result = _search(search, timezone, people)
-    return result if actor.id == tutoring.tutor_id else _without_partner_titles(result)
+    if actor.id == tutoring.tutor_id:
+        return result
+    return result.model_copy(
+        update={
+            "zones": [],
+            "slots": [
+                slot.model_copy(update={"penalty": 0, "reasons": []}) for slot in result.slots
+            ],
+            "explanation": None,
+        }
+    )

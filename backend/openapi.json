@@ -2317,7 +2317,7 @@
           "lessons"
         ],
         "summary": "Booking Slots",
-        "description": "When a lesson of this tutoring fits for both sides, for the tutor, the student or a\nparent. The tutor's busy time reaches the student's side without titles.",
+        "description": "When a lesson of this tutoring fits for both sides, for the tutor, the student or a\nparent. Students and parents receive availability without the reasons for closure.",
         "operationId": "booking_slots_api_lessons_slots__tutoring_id__get",
         "security": [
           {

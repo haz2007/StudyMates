@@ -73,7 +73,22 @@ export function BookLessonPage() {
   );
   const isTutor = tutoring?.tutor_id === me.id;
 
-  const [week, setWeek] = useState(() => ({ offset: 0, range: weekFrom(0) }));
+  const [initialSlot] = useState(() => {
+    const date = params.get("at");
+    const timestamp = date ? Date.parse(date) : Number.NaN;
+    return timestamp > Date.now() ? new Date(timestamp) : null;
+  });
+  const [week, setWeek] = useState(() => {
+    const day = (date: Date) =>
+      Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    const offset = initialSlot
+      ? Math.max(
+          0,
+          Math.floor((day(initialSlot) - day(new Date())) / (7 * 86400000)),
+        )
+      : 0;
+    return { offset, range: weekFrom(offset) };
+  });
   const slots = useBookingSlots(tutoringId, week.range);
   const book = useBookLesson();
   const reschedule = useRescheduleLesson();
@@ -81,7 +96,7 @@ export function BookLessonPage() {
   const [weekly, setWeekly] = useState(false);
   const [weeks, setWeeks] = useState(8);
   const mutation = rescheduleId ? reschedule : weekly ? series : book;
-  const [picked, setPicked] = useState<Date | null>(null);
+  const [picked, setPicked] = useState<Date | null>(initialSlot);
   const [done, setDone] = useState<Done | null>(null);
 
   const fallback =
@@ -98,6 +113,10 @@ export function BookLessonPage() {
     ? slotStarts(slots.data.free, slots.data.duration_minutes)
     : [];
 
+  const pickedIsFree =
+    !slots.isPlaceholderData &&
+    starts.some((start) => start.getTime() === picked?.getTime());
+
   function move(by: number) {
     setPicked(null);
     setWeek((current) => ({
@@ -107,7 +126,7 @@ export function BookLessonPage() {
   }
 
   function submit() {
-    if (!picked) return;
+    if (!picked || !pickedIsFree) return;
     const startsAt = picked.toISOString();
     const onSuccess = (lesson: LessonOut) => {
       setDone({ kind: "lesson", lesson });
@@ -244,7 +263,7 @@ export function BookLessonPage() {
               ))}
             </div>
           )}
-          {picked && duration ? (
+          {picked && pickedIsFree && duration ? (
             <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 p-3 shadow-md ring-1 ring-brand-300">
               <span className="font-semibold first-letter:uppercase">
                 {formatDay(picked)}, {formatTime(picked)}–

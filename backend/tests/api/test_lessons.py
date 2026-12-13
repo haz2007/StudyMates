@@ -153,9 +153,9 @@ async def test_the_student_sees_the_tutor_busy_without_titles(
     seen = (await student.get(f"/api/lessons/slots/{tutoring_id}", params=params)).json()
     own = (await tutor.get(f"/api/lessons/slots/{tutoring_id}", params=params)).json()
 
-    partner = [z for z in seen["zones"] if z["reason"]["side"] == "partner"]
-    assert partner, "the tutor's busy hour reaches the student"
-    assert all(zone["reason"]["title"] is None for zone in partner)
+    assert seen["zones"] == []
+    assert seen["explanation"] is None
+    assert all(not slot["reasons"] and slot["penalty"] == 0 for slot in seen["slots"])
     assert "Встреча" in [zone["reason"]["title"] for zone in own["zones"]]
 
 
