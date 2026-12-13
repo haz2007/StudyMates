@@ -234,8 +234,9 @@
 .sm-booking-closed,
 .sm-booking-calendar .fc .fc-bg-event.sm-booking-closed {
   background: repeating-linear-gradient(
-    135deg,
-    rgb(19 32 30 / 0.095) 0 1px,
-    rgb(19 32 30 / 0.025) 1px 6px
-  );
+      135deg,
+      rgb(255 255 255 / 0.6) 0 3px,
+      transparent 3px 8px
+    )
+    #cbd2d0;
 }
