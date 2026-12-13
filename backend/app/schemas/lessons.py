@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
+from pydantic import AnyHttpUrl, AwareDatetime, BaseModel, Field, StringConstraints, field_validator
 
 from app.domain.permissions import Action
 from app.models import LessonFormat, LessonStatus
@@ -77,6 +77,24 @@ class LessonOut(BaseModel):
             conflict=view.conflict,
             allowed_actions=view.actions,
         )
+
+
+class LessonMeetingIn(BaseModel):
+    url: AnyHttpUrl | None = Field(max_length=2048)
+
+    @field_validator("url")
+    @classmethod
+    def validate_meeting(cls, url: AnyHttpUrl | None) -> AnyHttpUrl | None:
+        if url is not None and (url.scheme != "https" or url.username or url.password):
+            raise ValueError("Meeting links need HTTPS and cannot contain credentials")
+        return url
+
+
+class LessonDetailOut(BaseModel):
+    lesson: LessonOut
+    meeting_url: str | None
+    can_edit_meeting: bool
+    can_view_homework: bool
 
 
 class SkippedWeekOut(BaseModel):

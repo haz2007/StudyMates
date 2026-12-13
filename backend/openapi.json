@@ -2727,6 +2727,112 @@
         }
       }
     },
+    "/api/lessons/{lesson_id}": {
+      "get": {
+        "tags": [
+          "lessons"
+        ],
+        "summary": "Lesson Detail",
+        "operationId": "lesson_detail_api_lessons__lesson_id__get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lesson Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonDetailOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lessons/{lesson_id}/meeting": {
+      "put": {
+        "tags": [
+          "lessons"
+        ],
+        "summary": "Update Meeting",
+        "operationId": "update_meeting_api_lessons__lesson_id__meeting_put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lesson Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonMeetingIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonDetailOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/students/{student_id}/homework": {
       "get": {
         "tags": [
@@ -3116,6 +3222,58 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LessonEntryOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/students/{student_id}/study/open-topics": {
+      "get": {
+        "tags": [
+          "study"
+        ],
+        "summary": "Open Topics",
+        "operationId": "open_topics_api_students__student_id__study_open_topics_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpenTopicOut"
+                  },
+                  "title": "Response Open Topics Api Students  Student Id  Study Open Topics Get"
                 }
               }
             }
@@ -3544,6 +3702,47 @@
           }
         }
       }
+    },
+    "/api/homework/review-queue": {
+      "get": {
+        "tags": [
+          "homework"
+        ],
+        "summary": "Review Queue",
+        "description": "Submissions awaiting review by the tutor who assigned them.",
+        "operationId": "review_queue_api_homework_review_queue_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewQueueItem"
+                  },
+                  "type": "array",
+                  "title": "Response Review Queue Api Homework Review Queue Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3680,6 +3879,18 @@
             "maxLength": 10000,
             "minLength": 1,
             "title": "Instructions"
+          },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
           },
           "due_at": {
             "anyOf": [
@@ -4842,6 +5053,18 @@
             "type": "string",
             "title": "Subject"
           },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
+          },
           "instructions": {
             "type": "string",
             "title": "Instructions"
@@ -4932,6 +5155,7 @@
         "required": [
           "id",
           "subject",
+          "lesson_id",
           "instructions",
           "due_at",
           "created_at",
@@ -5285,6 +5509,40 @@
         "type": "object",
         "title": "LessonCancelIn"
       },
+      "LessonDetailOut": {
+        "properties": {
+          "lesson": {
+            "$ref": "#/components/schemas/LessonOut"
+          },
+          "meeting_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Url"
+          },
+          "can_edit_meeting": {
+            "type": "boolean",
+            "title": "Can Edit Meeting"
+          },
+          "can_view_homework": {
+            "type": "boolean",
+            "title": "Can View Homework"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lesson",
+          "meeting_url",
+          "can_edit_meeting",
+          "can_view_homework"
+        ],
+        "title": "LessonDetailOut"
+      },
       "LessonEntryIn": {
         "properties": {
           "kind": {
@@ -5367,6 +5625,29 @@
           "offline"
         ],
         "title": "LessonFormat"
+      },
+      "LessonMeetingIn": {
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "LessonMeetingIn"
       },
       "LessonOut": {
         "properties": {
@@ -5721,6 +6002,42 @@
         ],
         "title": "OnlineOnlyRule"
       },
+      "OpenTopicOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "lesson_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lesson Id"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "lesson_id",
+          "subject",
+          "text",
+          "created_at"
+        ],
+        "title": "OpenTopicOut"
+      },
       "PasswordResetConfirm": {
         "properties": {
           "token": {
@@ -6016,6 +6333,47 @@
           "accepted"
         ],
         "title": "ReviewIn"
+      },
+      "ReviewQueueItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Student Id"
+          },
+          "student_name": {
+            "type": "string",
+            "title": "Student Name"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions"
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Submitted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "student_id",
+          "student_name",
+          "subject",
+          "instructions",
+          "submitted_at"
+        ],
+        "title": "ReviewQueueItem"
       },
       "Role": {
         "type": "string",

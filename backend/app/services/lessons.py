@@ -106,6 +106,37 @@ async def _view(session: AsyncSession, actor: User, lesson_id: UUID) -> LessonVi
     return LessonView(lesson, subject, tutor_name, student_name, actions, _live(lesson, conflict))
 
 
+async def get_lesson(session: AsyncSession, actor: User, lesson_id: UUID) -> LessonView:
+    lesson = await session.get(Lesson, lesson_id)
+    if lesson is None or not can(actor.id, Action.LESSON_VIEW, await _facts(session, lesson)):
+        raise lesson_not_found()
+    return await _view(session, actor, lesson_id)
+
+
+async def set_meeting(
+    session: AsyncSession, actor: User, lesson_id: UUID, url: str | None
+) -> LessonView:
+    lesson = await session.scalar(
+        select(Lesson).where(Lesson.id == lesson_id, Lesson.tutor_id == actor.id).with_for_update()
+    )
+    if lesson is None:
+        raise lesson_not_found()
+    if lesson.lesson_format is not LessonFormat.ONLINE or lesson.status not in ACTIVE_STATUSES:
+        raise ConflictError("meeting_unavailable", "Meeting links are for active online lessons")
+    if lesson.meeting_url != url:
+        lesson.meeting_url = url
+        audit.record(
+            session,
+            actor_id=actor.id,
+            action="lesson.meeting_updated",
+            entity_type="lesson",
+            entity_id=lesson.id,
+            data={"has_link": url is not None},
+        )
+        await session.commit()
+    return await _view(session, actor, lesson_id)
+
+
 async def _lesson_for(
     session: AsyncSession, actor: User, lesson_id: UUID, action: Action
 ) -> Lesson:

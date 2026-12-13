@@ -58,7 +58,14 @@ export function useHomeworkAction(student_id: string) {
             ),
           );
     },
-    onSuccess: () =>
-      cache.invalidateQueries({ queryKey: ["homework", student_id] }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: ["homework"] }),
+  });
+}
+
+export function useReviewQueue(enabled: boolean) {
+  return useQuery({
+    queryKey: ["homework", "review-queue"],
+    queryFn: () => unwrap(api.GET("/api/homework/review-queue")),
+    enabled,
   });
 }

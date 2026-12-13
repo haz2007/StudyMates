@@ -14,6 +14,7 @@ class Homework(Base):
     tutoring_id: Mapped[UUID] = mapped_column(
         ForeignKey("tutor_students.id", ondelete="CASCADE"), index=True
     )
+    lesson_id: Mapped[UUID | None] = mapped_column(ForeignKey("lessons.id", ondelete="SET NULL"))
     instructions: Mapped[str] = mapped_column(Text)
     due_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

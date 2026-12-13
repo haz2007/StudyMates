@@ -62,7 +62,11 @@ function LessonStudyContent({ lessonId }: { lessonId: string }) {
               body: change,
             }),
           ),
-    onSuccess: () => cache.invalidateQueries({ queryKey: key }),
+    onSuccess: () =>
+      Promise.all([
+        cache.invalidateQueries({ queryKey: key }),
+        cache.invalidateQueries({ queryKey: ["lesson-study", "open-topics"] }),
+      ]),
   });
   const [kind, setKind] = useState<Kind>();
   const [text, setText] = useState("");

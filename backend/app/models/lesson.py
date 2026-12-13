@@ -77,6 +77,7 @@ class Lesson(Base):
     ends_at: Mapped[datetime]
     lesson_format: Mapped[LessonFormat] = mapped_column(str_enum(LessonFormat, "lesson_format"))
     status: Mapped[LessonStatus] = mapped_column(str_enum(LessonStatus, "lesson_status"))
+    meeting_url: Mapped[str | None] = mapped_column(String(2048))
     price_kopecks: Mapped[int]
     """The tutoring's price when the lesson was booked."""
     created_by_id: Mapped[uuid.UUID | None] = mapped_column(

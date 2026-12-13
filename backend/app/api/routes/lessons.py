@@ -9,17 +9,21 @@ from fastapi import APIRouter, Query, status
 from app.api.deps import CurrentUser, SessionDep
 from app.api.errors import ERROR_RESPONSES
 from app.core.errors import AppError
+from app.domain.permissions import Action, can
+from app.models import LessonFormat, LessonStatus
 from app.schemas.availability import AvailabilityOut, TutoringSlotParams
 from app.schemas.lessons import (
     LessonBookIn,
     LessonCancelIn,
+    LessonDetailOut,
+    LessonMeetingIn,
     LessonOut,
     LessonRescheduleIn,
     SeriesBookIn,
     SeriesOut,
 )
 from app.schemas.schedule import check_busy_range
-from app.services import availability, lessons
+from app.services import availability, lessons, students
 
 router = APIRouter(prefix="/lessons", tags=["lessons"], responses=ERROR_RESPONSES)
 
@@ -96,3 +100,36 @@ async def reschedule_lesson(
     lesson_id: UUID, body: LessonRescheduleIn, user: CurrentUser, session: SessionDep
 ) -> LessonOut:
     return LessonOut.of(await lessons.reschedule(session, user, lesson_id, body.starts_at))
+
+
+async def _detail(
+    view: lessons.LessonView, user: CurrentUser, session: SessionDep
+) -> LessonDetailOut:
+    lesson = view.lesson
+    active_online = lesson.lesson_format is LessonFormat.ONLINE and lesson.status in {
+        LessonStatus.REQUESTED,
+        LessonStatus.CONFIRMED,
+    }
+    tutor = lesson.tutor_id == user.id
+    _, facts = await students.get_student_for(session, user.id, lesson.student_id)
+    return LessonDetailOut(
+        lesson=LessonOut.of(view),
+        meeting_url=lesson.meeting_url
+        if active_online and (tutor or lesson.status is LessonStatus.CONFIRMED)
+        else None,
+        can_edit_meeting=tutor and active_online,
+        can_view_homework=can(user.id, Action.STUDENT_HOMEWORK, facts),
+    )
+
+
+@router.get("/{lesson_id}")
+async def lesson_detail(lesson_id: UUID, user: CurrentUser, session: SessionDep) -> LessonDetailOut:
+    return await _detail(await lessons.get_lesson(session, user, lesson_id), user, session)
+
+
+@router.put("/{lesson_id}/meeting")
+async def update_meeting(
+    lesson_id: UUID, body: LessonMeetingIn, user: CurrentUser, session: SessionDep
+) -> LessonDetailOut:
+    url = str(body.url) if body.url else None
+    return await _detail(await lessons.set_meeting(session, user, lesson_id, url), user, session)

@@ -10,12 +10,12 @@ from sqlalchemy import select
 from app.api.deps import CurrentUser, SessionDep
 from app.api.errors import ERROR_RESPONSES
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
-from app.domain.permissions import GuardianPermission
-from app.models import Lesson, LessonEntry, LessonEntryKind, LessonStatus
+from app.domain.permissions import Action, GuardianPermission
+from app.models import Lesson, LessonEntry, LessonEntryKind, LessonStatus, TutorStudent
 from app.models.base import utcnow
 from app.services import audit, students
 
-router = APIRouter(prefix="/lessons/{lesson_id}/study", tags=["study"], responses=ERROR_RESPONSES)
+router = APIRouter(tags=["study"], responses=ERROR_RESPONSES)
 
 
 class LessonEntryIn(BaseModel):
@@ -82,7 +82,7 @@ async def access(session: SessionDep, user: CurrentUser, lesson_id: UUID) -> Stu
     return StudyAccess(lesson, readable, writable, tutor, parent)
 
 
-@router.get("")
+@router.get("/lessons/{lesson_id}/study")
 async def list_entries(lesson_id: UUID, user: CurrentUser, session: SessionDep) -> LessonStudyOut:
     facts = await access(session, user, lesson_id)
     rows = await session.scalars(
@@ -97,7 +97,7 @@ async def list_entries(lesson_id: UUID, user: CurrentUser, session: SessionDep) 
     )
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("/lessons/{lesson_id}/study", status_code=status.HTTP_201_CREATED)
 async def add_entry(
     lesson_id: UUID, body: LessonEntryIn, user: CurrentUser, session: SessionDep
 ) -> LessonEntryOut:
@@ -127,7 +127,7 @@ async def add_entry(
     return result
 
 
-@router.post("/{entry_id}/resolve")
+@router.post("/lessons/{lesson_id}/study/{entry_id}/resolve")
 async def resolve_topic(
     lesson_id: UUID, entry_id: UUID, user: CurrentUser, session: SessionDep
 ) -> LessonEntryOut:
@@ -155,3 +155,47 @@ async def resolve_topic(
     result = LessonEntryOut.model_validate(row)
     await session.commit()
     return result
+
+
+class OpenTopicOut(BaseModel):
+    id: UUID
+    lesson_id: UUID
+    subject: str
+    text: str
+    created_at: datetime
+
+
+@router.get("/students/{student_id}/study/open-topics")
+async def open_topics(
+    student_id: UUID, user: CurrentUser, session: SessionDep
+) -> list[OpenTopicOut]:
+    student, facts = await students.get_student_for(
+        session, user.id, student_id, Action.STUDENT_HOMEWORK
+    )
+    query = (
+        select(LessonEntry, TutorStudent.subject)
+        .join(Lesson, Lesson.id == LessonEntry.lesson_id)
+        .join(TutorStudent, TutorStudent.id == Lesson.tutoring_id)
+        .where(
+            Lesson.student_id == student_id,
+            LessonEntry.kind == LessonEntryKind.TOPIC,
+            LessonEntry.resolved_at.is_(None),
+        )
+        .order_by(LessonEntry.created_at.desc(), LessonEntry.id)
+    )
+    guardian = facts.effective_guardian(user.id)
+    family = student.user_id == user.id or (
+        guardian is not None and GuardianPermission.HOMEWORK in guardian.permissions
+    )
+    if not family:
+        query = query.where(Lesson.tutor_id == user.id)
+    return [
+        OpenTopicOut(
+            id=row.id,
+            lesson_id=row.lesson_id,
+            subject=subject,
+            text=row.text,
+            created_at=row.created_at,
+        )
+        for row, subject in await session.execute(query)
+    ]

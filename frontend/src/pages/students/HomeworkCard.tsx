@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+
+import { useSearchParams } from "react-router";
 
 import { useHomework, useHomeworkAction, type Homework } from "@/api/homework";
 import type { StudentDetail } from "@/api/types";
@@ -22,11 +24,18 @@ export function HomeworkCard({ student }: { student: StudentDetail }) {
   const me = useCurrentUser();
   const tutorings = student.tutorings.filter((item) => item.tutor_id === me.id);
   const items = useHomework(student.id);
+  const [params] = useSearchParams();
 
   return (
     <>
       {tutorings.length ? (
-        <AssignHomework studentId={student.id} tutorings={tutorings} />
+        <AssignHomework
+          key={params.get("fromLesson")}
+          studentId={student.id}
+          tutorings={tutorings}
+          lessonId={params.get("fromLesson")}
+          tutoringId={params.get("tutoring")}
+        />
       ) : null}
       <Card>
         <CardTitle>Домашние задания</CardTitle>
@@ -42,7 +51,12 @@ export function HomeworkCard({ student }: { student: StudentDetail }) {
         ) : (
           <ul className="divide-y divide-ink/10">
             {items.data.map((item) => (
-              <HomeworkRow item={item} studentId={student.id} key={item.id} />
+              <HomeworkRow
+                item={item}
+                studentId={student.id}
+                highlighted={params.get("assignment") === item.id}
+                key={item.id}
+              />
             ))}
           </ul>
         )}
@@ -54,12 +68,19 @@ export function HomeworkCard({ student }: { student: StudentDetail }) {
 function AssignHomework({
   studentId,
   tutorings,
+  lessonId,
+  tutoringId,
 }: {
   studentId: string;
   tutorings: StudentDetail["tutorings"];
+  lessonId: string | null;
+  tutoringId: string | null;
 }) {
   const save = useHomeworkAction(studentId);
-  const [subject, setSubject] = useState(tutorings[0]?.id ?? "");
+  const linkedTutoring = tutorings.find((item) => item.id === tutoringId);
+  const [subject, setSubject] = useState(
+    linkedTutoring?.id ?? tutorings[0]?.id ?? "",
+  );
   const [instructions, setInstructions] = useState("");
   const [due, setDue] = useState("");
 
@@ -71,6 +92,7 @@ function AssignHomework({
         kind: "assign",
         body: {
           tutoring_id: subject,
+          lesson_id: linkedTutoring ? lessonId : null,
           instructions,
           due_at: due ? new Date(due).toISOString() : null,
         },
@@ -91,6 +113,7 @@ function AssignHomework({
         <Field label="Предмет">
           <Select
             value={subject}
+            disabled={Boolean(lessonId && linkedTutoring)}
             onChange={(event) => setSubject(event.target.value)}
           >
             {tutorings.map((item) => (
@@ -133,10 +156,16 @@ function AssignHomework({
 function HomeworkRow({
   item,
   studentId,
+  highlighted,
 }: {
   item: Homework;
   studentId: string;
+  highlighted: boolean;
 }) {
+  const anchor = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (highlighted) anchor.current?.focus();
+  }, [highlighted]);
   const save = useHomeworkAction(studentId);
   const [text, setText] = useState("");
   const status =
@@ -158,7 +187,11 @@ function HomeworkRow({
   };
 
   return (
-    <li className="grid gap-2 py-4 first:pt-0 last:pb-0">
+    <li
+      ref={anchor}
+      tabIndex={highlighted ? -1 : undefined}
+      className="grid gap-2 py-4 first:pt-0 last:pb-0"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-bold">{item.subject}</h3>
         <Badge>{status}</Badge>

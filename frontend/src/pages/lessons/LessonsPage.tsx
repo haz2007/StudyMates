@@ -8,6 +8,7 @@ import { EmptyState, Loading, QueryError } from "@/components/states";
 import { Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
+import { ReviewQueueCard } from "@/pages/students/ReviewQueueCard";
 import { useCurrentUser } from "@/features/currentUser";
 
 export function LessonsPage() {
@@ -101,6 +102,15 @@ export function LessonsPage() {
                 />
               ),
             },
+            ...(roles.includes("tutor") && !studentId
+              ? [
+                  {
+                    id: "review",
+                    label: "На проверке",
+                    content: <ReviewQueueCard />,
+                  },
+                ]
+              : []),
           ]}
         />
       )}

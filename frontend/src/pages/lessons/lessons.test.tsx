@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { LessonOut } from "@/api/types";
 import { makeMe, mockApi } from "@/test/api";
@@ -38,6 +38,55 @@ function lesson(overrides: Partial<LessonOut> = {}): LessonOut {
 describe("lessons", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("opens a lesson panel and closes it without changing the schedule tab", async () => {
+    const original = Object.getOwnPropertyDescriptor(
+      HTMLDialogElement.prototype,
+      "showModal",
+    );
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = true;
+      },
+    });
+    onTestFinished(() => {
+      if (original)
+        Object.defineProperty(
+          HTMLDialogElement.prototype,
+          "showModal",
+          original,
+        );
+      else Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+    });
+    mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/lessons/lesson-1": {
+        body: {
+          lesson: lesson({
+            status: "confirmed",
+            allowed_actions: ["lesson.book"],
+          }),
+          meeting_url: "https://meet.example/room",
+          can_edit_meeting: true,
+          can_view_homework: false,
+        },
+      },
+    });
+    const { user, router } = renderApp(
+      "/app/schedule?tab=sources&lesson=lesson-1",
+    );
+    const drawer = await screen.findByRole("dialog", { name: "Занятие" });
+    const meeting = await within(drawer).findByRole("link", {
+      name: "Подключиться",
+    });
+    expect(meeting).toHaveAttribute("href", "https://meet.example/room");
+    await user.click(
+      within(drawer).getByRole("button", { name: "Закрыть карточку" }),
+    );
+    expect(router.state.location.search).toBe("?tab=sources");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("a student picks a free time and waits for the tutor", async () => {

@@ -826,6 +826,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lessons/{lesson_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lesson Detail */
+        get: operations["lesson_detail_api_lessons__lesson_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons/{lesson_id}/meeting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Meeting */
+        put: operations["update_meeting_api_lessons__lesson_id__meeting_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/students/{student_id}/homework": {
         parameters: {
             query?: never;
@@ -907,6 +941,23 @@ export interface paths {
         put?: never;
         /** Resolve Topic */
         post: operations["resolve_topic_api_lessons__lesson_id__study__entry_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{student_id}/study/open-topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open Topics */
+        get: operations["open_topics_api_students__student_id__study_open_topics_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1032,6 +1083,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/homework/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review Queue
+         * @description Submissions awaiting review by the tutor who assigned them.
+         */
+        get: operations["review_queue_api_homework_review_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1082,6 +1153,8 @@ export interface components {
             tutoring_id: string;
             /** Instructions */
             instructions: string;
+            /** Lesson Id */
+            lesson_id?: string | null;
             /** Due At */
             due_at?: string | null;
         };
@@ -1615,6 +1688,8 @@ export interface components {
             id: string;
             /** Subject */
             subject: string;
+            /** Lesson Id */
+            lesson_id: string | null;
             /** Instructions */
             instructions: string;
             /** Due At */
@@ -1763,6 +1838,16 @@ export interface components {
              */
             reason: string;
         };
+        /** LessonDetailOut */
+        LessonDetailOut: {
+            lesson: components["schemas"]["LessonOut"];
+            /** Meeting Url */
+            meeting_url: string | null;
+            /** Can Edit Meeting */
+            can_edit_meeting: boolean;
+            /** Can View Homework */
+            can_view_homework: boolean;
+        };
         /** LessonEntryIn */
         LessonEntryIn: {
             kind: components["schemas"]["LessonEntryKind"];
@@ -1799,6 +1884,11 @@ export interface components {
          * @enum {string}
          */
         LessonFormat: "online" | "offline";
+        /** LessonMeetingIn */
+        LessonMeetingIn: {
+            /** Url */
+            url: string | null;
+        };
         /** LessonOut */
         LessonOut: {
             /**
@@ -1968,6 +2058,28 @@ export interface components {
             /** Weekdays */
             weekdays: number[];
         };
+        /** OpenTopicOut */
+        OpenTopicOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Lesson Id
+             * Format: uuid
+             */
+            lesson_id: string;
+            /** Subject */
+            subject: string;
+            /** Text */
+            text: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** PasswordResetConfirm */
         PasswordResetConfirm: {
             /** Token */
@@ -2075,6 +2187,30 @@ export interface components {
             text: string;
             /** Accepted */
             accepted: boolean;
+        };
+        /** ReviewQueueItem */
+        ReviewQueueItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Student Name */
+            student_name: string;
+            /** Subject */
+            subject: string;
+            /** Instructions */
+            instructions: string;
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
         };
         /**
          * Role
@@ -4260,6 +4396,72 @@ export interface operations {
             };
         };
     };
+    lesson_detail_api_lessons__lesson_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDetailOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_meeting_api_lessons__lesson_id__meeting_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonMeetingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDetailOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_homework_api_students__student_id__homework_get: {
         parameters: {
             query?: never;
@@ -4496,6 +4698,37 @@ export interface operations {
             };
         };
     };
+    open_topics_api_students__student_id__study_open_topics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenTopicOut"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_files_api_students__student_id__homework__homework_id__files_get: {
         parameters: {
             query?: never;
@@ -4712,6 +4945,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_queue_api_homework_review_queue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewQueueItem"][];
+                };
             };
             /** @description Error */
             default: {

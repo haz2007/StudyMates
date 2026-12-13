@@ -10,7 +10,7 @@ from app.api.deps import CurrentUser, SessionDep
 from app.api.errors import ERROR_RESPONSES
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.domain.permissions import Action, GuardianPermission
-from app.models import Homework, HomeworkFile, TutorStudent
+from app.models import Homework, HomeworkFile, Lesson, TutorStudent
 from app.models.base import utcnow
 from app.services import audit, students
 
@@ -25,6 +25,7 @@ HomeworkText = Annotated[
 class AssignmentIn(BaseModel):
     tutoring_id: UUID
     instructions: HomeworkText
+    lesson_id: UUID | None = None
     due_at: AwareDatetime | None = None
 
 
@@ -40,6 +41,7 @@ class ReviewIn(BaseModel):
 class HomeworkOut(BaseModel):
     id: UUID
     subject: str
+    lesson_id: UUID | None
     instructions: str
     due_at: datetime | None
     created_at: datetime
@@ -58,6 +60,7 @@ class HomeworkOut(BaseModel):
         return cls(
             id=row.id,
             subject=tutoring.subject,
+            lesson_id=row.lesson_id,
             instructions=row.instructions,
             due_at=row.due_at,
             created_at=row.created_at,
@@ -115,7 +118,16 @@ async def assign_homework(
         raise ForbiddenError("homework_role", "Only the assigned tutor can create homework")
     if body.due_at is not None and body.due_at <= utcnow():
         raise ConflictError("homework_due_at", "Homework deadline must be in the future")
-    row = Homework(tutoring_id=tutoring.id, instructions=body.instructions, due_at=body.due_at)
+    if body.lesson_id is not None:
+        lesson = await session.get(Lesson, body.lesson_id)
+        if lesson is None or lesson.tutoring_id != tutoring.id:
+            raise NotFoundError("lesson_not_found", "Lesson not found")
+    row = Homework(
+        tutoring_id=tutoring.id,
+        instructions=body.instructions,
+        due_at=body.due_at,
+        lesson_id=body.lesson_id,
+    )
     session.add(row)
     await session.flush()
     audit.record(

@@ -3,6 +3,7 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
+import { useNavigate, useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
 
 import {
@@ -24,6 +25,7 @@ import {
   subjectColors,
 } from "@/lib/calendarColors";
 import { useCurrentUser } from "@/features/currentUser";
+import { lessonPanelSearch } from "@/lib/lessonPanel";
 import { browserTimeZone } from "@/lib/format";
 
 import { useDayView } from "./calendarNow";
@@ -77,6 +79,8 @@ export function BusyCalendar({
     range,
   );
   const dayView = useDayView();
+  const [search] = useSearchParams();
+  const navigate = useNavigate();
   // When the page opened: classes that ended before it are drawn pale.
   const [now] = useState(() => Date.now());
 
@@ -139,6 +143,7 @@ export function BusyCalendar({
         lesson.tutor_id === me.id ? lesson.student_name : lesson.tutor_name;
       return {
         id: `lesson:${lesson.id}`,
+        url: lessonPanelSearch(search, lesson.id),
         title: `Занятие: ${lesson.subject} · ${withWhom}`,
         start: lesson.starts_at,
         end: lesson.ends_at,
@@ -217,6 +222,11 @@ export function BusyCalendar({
         // Classes at the same time stand side by side instead of piling up.
         slotEventOverlap={false}
         events={[...events, ...studentEvents, ...lessonEvents]}
+        eventClick={({ event, jsEvent }) => {
+          if (!event.url) return;
+          jsEvent.preventDefault();
+          void navigate(event.url);
+        }}
         eventDidMount={({ el, event }) => {
           const where = event.extendedProps.where as string;
           el.title = where ? `${event.title} — ${where}` : event.title;

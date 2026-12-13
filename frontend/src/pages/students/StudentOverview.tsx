@@ -12,6 +12,7 @@ import { EditStudentCard } from "./EditStudentCard";
 import { GuardiansCard } from "./GuardiansCard";
 import { HomeworkCard } from "./HomeworkCard";
 import { InviteGuardianCard } from "./InviteGuardianCard";
+import { StudentProgress } from "./StudentProgress";
 import { TutoringsCard } from "./TutoringsCard";
 
 /**
@@ -58,6 +59,16 @@ export function StudentOverview({
       id: "homework",
       label: "Домашние задания",
       content: <HomeworkCard student={student} />,
+    });
+    tabs.push({
+      id: "progress",
+      label: "Прогресс",
+      content: (
+        <StudentProgress
+          studentId={student.id}
+          canViewLessons={can("student.schedule")}
+        />
+      ),
     });
   }
   if (can("student.finance")) {

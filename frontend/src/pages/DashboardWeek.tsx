@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { useBusy } from "@/api/schedule";
 import type { LessonOut } from "@/api/types";
@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { useCurrentUser } from "@/features/currentUser";
 import { formatDay, formatTime } from "@/lib/lessons";
+import { lessonPanelSearch } from "@/lib/lessonPanel";
 import { cn } from "@/lib/utils";
 
 export function DashboardWeek({ lessons }: { lessons: LessonOut[] }) {
   const { id } = useCurrentUser();
+  const [search] = useSearchParams();
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<number>();
   const [today] = useState(() => new Date());
@@ -139,7 +141,16 @@ export function DashboardWeek({ lessons }: { lessons: LessonOut[] }) {
                           ),
                         )}
                       </span>
-                      {event.label}
+                      {event.lesson ? (
+                        <Link
+                          className="underline decoration-brand-300 hover:decoration-brand-600"
+                          to={lessonPanelSearch(search, event.id)}
+                        >
+                          {event.label}
+                        </Link>
+                      ) : (
+                        event.label
+                      )}
                     </li>
                   ))}
                 </ul>

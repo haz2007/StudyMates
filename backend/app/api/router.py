@@ -6,6 +6,7 @@ from app.api.routes import (
     health,
     homework,
     homework_files,
+    homework_queue,
     invitations,
     lessons,
     me,
@@ -30,3 +31,4 @@ api_router.include_router(homework.router)
 api_router.include_router(study.router)
 api_router.include_router(homework_files.router)
 api_router.include_router(payments.router)
+api_router.include_router(homework_queue.router)

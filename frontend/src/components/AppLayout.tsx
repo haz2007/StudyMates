@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { LogOut, UserRound } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
@@ -7,6 +8,10 @@ import { isRole, preferredRole, ROLES } from "@/features/activeRole";
 import { useCurrentUser } from "@/features/currentUser";
 import { ROLE_LABELS } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+const LessonDrawer = lazy(() =>
+  import("./LessonDrawer").then((module) => ({ default: module.LessonDrawer })),
+);
 
 const PEOPLE_LABEL = {
   tutor: "Ученики",
@@ -118,6 +123,11 @@ export function AppLayout() {
       <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
+      {new URLSearchParams(search).has("lesson") ? (
+        <Suspense fallback={null}>
+          <LessonDrawer />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
+import { useReviewQueue } from "@/api/homework";
 import { useInvitations } from "@/api/invitations";
 import { useLessons } from "@/api/lessons";
 import { useCalendar } from "@/api/schedule";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCurrentUser } from "@/features/currentUser";
 import { plural } from "@/lib/format";
+import { lessonPanelSearch } from "@/lib/lessonPanel";
 import { LESSON_STATUS, lessonWhen } from "@/lib/lessons";
 import { allows } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
@@ -49,6 +51,7 @@ export function DashboardPage() {
 
   const calendar = useCalendar(undefined);
   const invitations = useInvitations();
+  const reviewQueue = useReviewQueue(has("tutor"));
   const students = useTutorStudents(has("tutor"));
   const student = useStudent(me.student?.id);
   const [ahead] = useState(() => ({
@@ -114,6 +117,15 @@ export function DashboardPage() {
       to: "/app/lessons?tab=requests",
       action: "Открыть",
       urgent: true,
+    });
+  }
+  const reviewCount = reviewQueue.data?.length ?? 0;
+  if (reviewCount > 0) {
+    todos.push({
+      id: "homework-review",
+      text: `${reviewCount} ${plural(reviewCount, ["работа ждёт", "работы ждут", "работ ждут"])} проверки.`,
+      to: "/app/lessons?tab=review",
+      action: "Проверить работы",
     });
   }
   for (const guardian of guardians ?? []) {
@@ -216,13 +228,7 @@ export function DashboardPage() {
             {nextLesson ? (
               <Link
                 className="mt-3 inline-block text-sm text-brand-600 hover:underline"
-                to={
-                  nextLesson.tutor_id === me.id
-                    ? "/app/tutor?tab=lessons"
-                    : me.student?.id === nextLesson.student_id
-                      ? "/app/student?tab=lessons"
-                      : `/app/students/${nextLesson.student_id}?tab=lessons`
-                }
+                to={lessonPanelSearch(params, nextLesson.id)}
               >
                 <b>
                   {lessonWhen(nextLesson)} · {nextLesson.subject}
