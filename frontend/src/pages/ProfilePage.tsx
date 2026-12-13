@@ -53,15 +53,11 @@ export function ProfilePage() {
           },
         ]
       : []),
-    ...(me.student
-      ? [
-          {
-            id: "notifications",
-            label: "Уведомления",
-            content: <NotificationSettings email={me.email} />,
-          },
-        ]
-      : []),
+    {
+      id: "notifications",
+      label: "Уведомления",
+      content: <NotificationSettings email={me.email} />,
+    },
     ...(me.tutor
       ? [{ id: "payments", label: "Оплаты", content: <TransferSettings /> }]
       : []),

@@ -79,9 +79,10 @@ export function NotificationSettings({ email }: { email: string }) {
 
   return (
     <Card>
-      <CardTitle>Уведомления ученика</CardTitle>
+      <CardTitle>Уведомления</CardTitle>
       <p className="text-sm text-ink-muted">
-        Выберите, куда получать обновления по занятиям и домашним заданиям.
+        Выберите, куда получать обновления по занятиям, домашним заданиям и
+        оплатам.
       </p>
       <div
         role="group"

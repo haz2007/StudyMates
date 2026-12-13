@@ -4,12 +4,12 @@ from datetime import date, datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, BackgroundTasks, Response
 from pydantic import AnyHttpUrl, BaseModel, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import CurrentUser, MailerDep, SessionDep
 from app.api.errors import ERROR_RESPONSES
 from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from app.domain.permissions import Action, GuardianPermission
@@ -25,7 +25,7 @@ from app.models import (
     User,
 )
 from app.models.base import utcnow
-from app.services import audit, students
+from app.services import audit, notifications, students
 
 router = APIRouter(prefix="/payments", tags=["payments"], responses=ERROR_RESPONSES)
 MAX_SCREENSHOT_BYTES = 5 * 1024 * 1024
@@ -326,7 +326,12 @@ async def _record_payment(
 
 @router.post("/charges/{lesson_id}/reports", status_code=204)
 async def report_transfer(
-    lesson_id: UUID, body: ReportIn, user: CurrentUser, session: SessionDep
+    lesson_id: UUID,
+    body: ReportIn,
+    user: CurrentUser,
+    session: SessionDep,
+    background: BackgroundTasks,
+    mailer: MailerDep,
 ) -> None:
     lesson = await session.get(Lesson, lesson_id)
     if lesson is None or lesson.tutor_id == user.id:
@@ -355,11 +360,25 @@ async def report_transfer(
         data={"lesson_id": str(lesson_id), "amount_kopecks": body.amount_kopecks},
     )
     await session.commit()
+    background.add_task(
+        notifications.notify_participants,
+        mailer,
+        lesson.student_id,
+        lesson.tutor_id,
+        user.id,
+        GuardianPermission.FINANCE,
+    )
 
 
 @router.put("/charges/{lesson_id}/reports/{report_id}", status_code=204)
 async def review_transfer(
-    lesson_id: UUID, report_id: UUID, body: ReportDecision, user: CurrentUser, session: SessionDep
+    lesson_id: UUID,
+    report_id: UUID,
+    body: ReportDecision,
+    user: CurrentUser,
+    session: SessionDep,
+    background: BackgroundTasks,
+    mailer: MailerDep,
 ) -> None:
     charge = await _lock_charge(session, lesson_id, tutor_id=user.id)
     report = await session.get(PaymentReport, report_id)
@@ -382,7 +401,17 @@ async def review_transfer(
         entity_id=report.id,
         data={"approved": body.approved},
     )
+    lesson = await session.get(Lesson, lesson_id)
+    assert lesson is not None
     await session.commit()
+    background.add_task(
+        notifications.notify_participants,
+        mailer,
+        lesson.student_id,
+        lesson.tutor_id,
+        user.id,
+        GuardianPermission.FINANCE,
+    )
 
 
 async def _require_family_finance(session: SessionDep, user: CurrentUser, student_id: UUID) -> bool:

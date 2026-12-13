@@ -145,14 +145,25 @@ async def assign_homework(
     result = HomeworkOut.of(row, tutoring, tutor=True)
     await session.commit()
     background.add_task(
-        notifications.notify_student, mailer, student_id, user.id, "/app/student?tab=homework"
+        notifications.notify_participants,
+        mailer,
+        student_id,
+        tutoring.tutor_id,
+        user.id,
+        GuardianPermission.HOMEWORK,
     )
     return result
 
 
 @router.post("/{homework_id}/submit")
 async def submit_homework(
-    student_id: UUID, homework_id: UUID, body: SubmissionIn, user: CurrentUser, session: SessionDep
+    student_id: UUID,
+    homework_id: UUID,
+    body: SubmissionIn,
+    user: CurrentUser,
+    session: SessionDep,
+    background: BackgroundTasks,
+    mailer: MailerDep,
 ) -> HomeworkOut:
     student, facts = await students.get_student_for(
         session, user.id, student_id, Action.STUDENT_HOMEWORK
@@ -188,6 +199,14 @@ async def submit_homework(
     )
     result = HomeworkOut.of(row, tutoring, tutor=False, learner=True)
     await session.commit()
+    background.add_task(
+        notifications.notify_participants,
+        mailer,
+        student_id,
+        tutoring.tutor_id,
+        user.id,
+        GuardianPermission.HOMEWORK,
+    )
     return result
 
 
@@ -223,7 +242,12 @@ async def review_homework(
     result = HomeworkOut.of(row, tutoring, tutor=True)
     await session.commit()
     background.add_task(
-        notifications.notify_student, mailer, student_id, user.id, "/app/student?tab=homework"
+        notifications.notify_participants,
+        mailer,
+        student_id,
+        tutoring.tutor_id,
+        user.id,
+        GuardianPermission.HOMEWORK,
     )
     return result
 

@@ -9,7 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, Query, status
 from app.api.deps import CurrentUser, MailerDep, SessionDep
 from app.api.errors import ERROR_RESPONSES
 from app.core.errors import AppError
-from app.domain.permissions import Action, can
+from app.domain.permissions import Action, GuardianPermission, can
 from app.models import LessonFormat, LessonStatus
 from app.schemas.availability import AvailabilityOut, TutoringSlotParams
 from app.schemas.lessons import (
@@ -61,11 +61,12 @@ def _notify(
     background: BackgroundTasks, mailer: MailerDep, user: CurrentUser, view: lessons.LessonView
 ) -> None:
     background.add_task(
-        notifications.notify_student,
+        notifications.notify_participants,
         mailer,
         view.lesson.student_id,
+        view.lesson.tutor_id,
         user.id,
-        "/app/student?tab=lessons",
+        GuardianPermission.SCHEDULE,
     )
 
 
