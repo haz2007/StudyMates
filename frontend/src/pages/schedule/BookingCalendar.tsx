@@ -111,6 +111,22 @@ function startWindows(starts: Date[]) {
   return windows;
 }
 
+function closedWindows(
+  range: BusyRange,
+  open: ReturnType<typeof startWindows>,
+) {
+  const windows: { start: Date; end: Date }[] = [];
+  let cursor = new Date(range.start);
+  for (const window of open) {
+    if (cursor < window.start)
+      windows.push({ start: cursor, end: window.start });
+    cursor = window.end;
+  }
+  const end = new Date(range.end);
+  if (cursor < end) windows.push({ start: cursor, end });
+  return windows;
+}
+
 function SlotWeek({
   tutoringId,
   studentId,
@@ -131,6 +147,12 @@ function SlotWeek({
   const data = range && !slots.isPlaceholderData ? slots.data : undefined;
   const starts = data ? slotStarts(data.free, data.duration_minutes) : [];
   const selected = starts.find((date) => date.toISOString() === at);
+  const selectedEnd =
+    selected && data
+      ? new Date(selected.getTime() + data.duration_minutes * 60 * 1000)
+      : undefined;
+  const openWindows = startWindows(starts);
+  const unavailable = data && range ? closedWindows(range, openWindows) : [];
 
   return (
     <>
@@ -143,7 +165,10 @@ function SlotWeek({
           Можно записаться
         </span>
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="size-3 rounded-sm bg-ink/10" />
+          <span
+            aria-hidden="true"
+            className="sm-booking-closed size-3 rounded-sm bg-ink/10"
+          />
           Запись недоступна
         </span>
       </div>
@@ -176,17 +201,22 @@ function SlotWeek({
             displayEventTime={false}
             slotDuration="00:30:00"
             events={[
-              ...startWindows(starts).map((window) => ({
+              ...unavailable.map((window) => ({
+                ...window,
+                display: "background" as const,
+                classNames: ["sm-booking-closed"],
+              })),
+              ...openWindows.map((window) => ({
                 ...window,
                 display: "background" as const,
                 backgroundColor: "rgb(14 124 107 / 0.22)",
               })),
-              ...(selected
+              ...(selected && selectedEnd
                 ? [
                     {
                       start: selected,
-                      end: new Date(selected.getTime() + SLOT_MS),
-                      title: formatTime(selected),
+                      end: selectedEnd,
+                      title: `${formatTime(selected)}–${formatTime(selectedEnd)}`,
                       backgroundColor: "#0a5c50",
                       borderColor: "#0a5c50",
                     },
@@ -229,13 +259,13 @@ function SlotWeek({
               ))}
             </Select>
           </label>
-          {selected ? (
+          {selected && selectedEnd ? (
             <Link
               className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold text-white"
               to={`/app/lessons/book/${tutoringId}?student=${studentId}&at=${encodeURIComponent(selected.toISOString())}`}
               state={returnState}
             >
-              Записаться на {formatTime(selected)}
+              Записаться на {formatTime(selected)}–{formatTime(selectedEnd)}
             </Link>
           ) : null}
         </div>
