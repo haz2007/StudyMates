@@ -173,14 +173,14 @@ function SlotWeek({
         <span className="inline-flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="size-3 rounded-sm bg-brand-500/25"
+            className="size-3 rounded-sm border border-ink/20 bg-white"
           />
           Можно записаться
         </span>
         <span className="inline-flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="sm-booking-closed size-3 rounded-sm bg-ink/10"
+            className="sm-booking-closed size-3 rounded-sm"
           />
           Запись недоступна
         </span>
@@ -225,11 +225,6 @@ function SlotWeek({
                 ...window,
                 display: "background" as const,
                 classNames: ["sm-booking-closed"],
-              })),
-              ...openWindows.map((window) => ({
-                ...window,
-                display: "background" as const,
-                backgroundColor: "rgb(14 124 107 / 0.22)",
               })),
               ...(selected && selectedEnd
                 ? [
