@@ -1135,6 +1135,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payments/charges/{lesson_id}/reports/{report_id}/screenshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Report Screenshot */
+        get: operations["download_report_screenshot_api_payments_charges__lesson_id__reports__report_id__screenshot_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/homework/review-queue": {
         parameters: {
             query?: never;
@@ -2318,6 +2335,8 @@ export interface components {
         ReportIn: {
             /** Amount Kopecks */
             amount_kopecks: number;
+            /** Screenshot */
+            screenshot?: string | null;
         };
         /** ReportOut */
         ReportOut: {
@@ -2328,6 +2347,8 @@ export interface components {
             id: string;
             /** Amount Kopecks */
             amount_kopecks: number;
+            /** Has Screenshot */
+            has_screenshot: boolean;
         };
         /** ReviewIn */
         ReviewIn: {
@@ -5245,6 +5266,36 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    download_report_screenshot_api_payments_charges__lesson_id__reports__report_id__screenshot_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

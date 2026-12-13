@@ -60,12 +60,29 @@ export function useSaveTransferSettings() {
   });
 }
 
+function encodeScreenshot(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Не удалось прочитать скриншот."));
+    reader.onload = () => {
+      const encoded =
+        typeof reader.result === "string"
+          ? reader.result.split(",", 2)[1]
+          : undefined;
+      if (encoded) resolve(encoded);
+      else reject(new Error("Не удалось прочитать скриншот."));
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export function useTransferReport(lesson_id: string) {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: (
+    mutationFn: async (
       action:
-        { amount_kopecks: number } | { report_id: string; approved: boolean },
+        | { amount_kopecks: number; screenshot?: File }
+        | { report_id: string; approved: boolean },
     ) => {
       if ("report_id" in action) {
         return unwrap(
@@ -78,7 +95,12 @@ export function useTransferReport(lesson_id: string) {
       return unwrap(
         api.POST("/api/payments/charges/{lesson_id}/reports", {
           params: { path: { lesson_id } },
-          body: action,
+          body: {
+            amount_kopecks: action.amount_kopecks,
+            screenshot: action.screenshot
+              ? await encodeScreenshot(action.screenshot)
+              : null,
+          },
         }),
       );
     },

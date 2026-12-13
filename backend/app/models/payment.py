@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, func, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, LargeBinary, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -49,3 +49,5 @@ class PaymentReport(Base):
     )
     amount_kopecks: Mapped[int]
     approved: Mapped[bool | None]
+    screenshot: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    screenshot_type: Mapped[str | None] = mapped_column(String(16))

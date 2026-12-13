@@ -1,4 +1,5 @@
 import asyncio
+from base64 import b64decode
 from datetime import timedelta
 from uuid import uuid4
 
@@ -97,7 +98,13 @@ async def test_parent_reports_and_tutor_confirms_transfer_once(
     assert initial["payment_url"] == url
 
     amount = lesson["price_kopecks"] // 2
-    body = {"amount_kopecks": amount}
+    invalid_report = {"amount_kopecks": amount, "screenshot": "PGh0bWw+"}
+    assert (await parent.post(f"{base}/reports", json=invalid_report)).status_code == 422
+    screenshot = (
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8"
+        "/x8AAwMCAO+jf5cAAAAASUVORK5CYII="
+    )
+    body = {"amount_kopecks": amount, "screenshot": screenshot}
     responses = await asyncio.gather(
         parent.post(f"{base}/reports", json=body), parent.post(f"{base}/reports", json=body)
     )
@@ -106,6 +113,13 @@ async def test_parent_reports_and_tutor_confirms_transfer_once(
     assert pending["remaining_kopecks"] == lesson["price_kopecks"]
     report_id = pending["pending_report"]["id"]
     review = f"{base}/reports/{report_id}"
+    assert pending["pending_report"]["has_screenshot"] is True
+    receipt = await tutor.get(f"{review}/screenshot")
+    assert receipt.content == b64decode(screenshot)
+    assert receipt.headers["content-disposition"] == 'attachment; filename="receipt.png"'
+    stranger = make_client()
+    await register(stranger, "tutor")
+    assert (await stranger.get(f"{review}/screenshot")).status_code == 404
     assert (await parent.put(review, json={"approved": True})).status_code == 404
     assert (await tutor.put(review, json={"approved": True})).status_code == 204
     assert (await tutor.put(review, json={"approved": True})).status_code == 204

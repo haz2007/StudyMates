@@ -1,15 +1,17 @@
+from base64 import b64decode
+from binascii import Error as Base64Error
 from datetime import date, datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from pydantic import AnyHttpUrl, BaseModel, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.api.deps import CurrentUser, SessionDep
 from app.api.errors import ERROR_RESPONSES
-from app.core.errors import ConflictError, ForbiddenError, NotFoundError
+from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from app.domain.permissions import Action, GuardianPermission
 from app.models import (
     Lesson,
@@ -26,6 +28,8 @@ from app.models.base import utcnow
 from app.services import audit, students
 
 router = APIRouter(prefix="/payments", tags=["payments"], responses=ERROR_RESPONSES)
+MAX_SCREENSHOT_BYTES = 5 * 1024 * 1024
+MAX_SCREENSHOT_BASE64 = ((MAX_SCREENSHOT_BYTES + 2) // 3) * 4
 
 
 class ChargeIn(BaseModel):
@@ -51,6 +55,28 @@ class TransferSettings(BaseModel):
 class ReportIn(BaseModel):
     amount_kopecks: int = Field(gt=0, le=10_000_000, strict=True)
 
+    screenshot: str | None = Field(default=None, max_length=MAX_SCREENSHOT_BASE64)
+
+
+def _decode_screenshot(encoded: str | None) -> tuple[bytes | None, str | None]:
+    if encoded is None:
+        return None, None
+    try:
+        content = b64decode(encoded, validate=True)
+    except (ValueError, Base64Error):
+        raise AppError(
+            "payment_screenshot_invalid", "Invalid screenshot", status_code=422
+        ) from None
+    if len(content) > MAX_SCREENSHOT_BYTES:
+        raise AppError("payment_screenshot_too_large", "Screenshot exceeds 5 MiB", status_code=413)
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return content, "png"
+    if content.startswith(b"\xff\xd8\xff"):
+        return content, "jpeg"
+    if content.startswith(b"RIFF") and content[8:12] == b"WEBP":
+        return content, "webp"
+    raise AppError("payment_screenshot_invalid", "Use PNG, JPEG or WebP", status_code=422)
+
 
 class ReportDecision(BaseModel):
     approved: bool
@@ -59,6 +85,7 @@ class ReportDecision(BaseModel):
 class ReportOut(BaseModel):
     id: UUID
     amount_kopecks: int
+    has_screenshot: bool
 
 
 @router.get("/transfer-settings")
@@ -163,7 +190,11 @@ async def list_charges(
             ),
             can_record_payment=lesson.tutor_id == user.id,
             payment_url=payment_url if total < charge.amount_kopecks else None,
-            pending_report=ReportOut(id=report.id, amount_kopecks=report.amount_kopecks)
+            pending_report=ReportOut(
+                id=report.id,
+                amount_kopecks=report.amount_kopecks,
+                has_screenshot=report.screenshot_type is not None,
+            )
             if report
             else None,
         )
@@ -300,19 +331,18 @@ async def report_transfer(
     lesson = await session.get(Lesson, lesson_id)
     if lesson is None or lesson.tutor_id == user.id:
         raise NotFoundError("charge_not_found", "Charge not found")
-    student, facts = await students.get_student_for(
-        session, user.id, lesson.student_id, Action.STUDENT_FINANCE
-    )
-    guardian = facts.effective_guardian(user.id)
-    if student.user_id != user.id and (
-        guardian is None or GuardianPermission.FINANCE not in guardian.permissions
-    ):
-        raise ForbiddenError()
+    guardian_report = await _require_family_finance(session, user, lesson.student_id)
+    screenshot, screenshot_type = _decode_screenshot(body.screenshot)
     charge = await _lock_charge(session, lesson_id)
     if await _pending_report(session, lesson_id) is not None:
         raise ConflictError("payment_report_pending", "A transfer is already awaiting review")
     await _check_remaining(session, charge, body.amount_kopecks)
-    report = PaymentReport(lesson_id=lesson_id, amount_kopecks=body.amount_kopecks)
+    report = PaymentReport(
+        lesson_id=lesson_id,
+        amount_kopecks=body.amount_kopecks,
+        screenshot=screenshot,
+        screenshot_type=screenshot_type,
+    )
     session.add(report)
     await session.flush()
     audit.record(
@@ -321,7 +351,7 @@ async def report_transfer(
         action="payments.reported",
         entity_type="payment_report",
         entity_id=report.id,
-        on_behalf_of_student_id=student.id if guardian else None,
+        on_behalf_of_student_id=lesson.student_id if guardian_report else None,
         data={"lesson_id": str(lesson_id), "amount_kopecks": body.amount_kopecks},
     )
     await session.commit()
@@ -353,3 +383,45 @@ async def review_transfer(
         data={"approved": body.approved},
     )
     await session.commit()
+
+
+async def _require_family_finance(session: SessionDep, user: CurrentUser, student_id: UUID) -> bool:
+    student, facts = await students.get_student_for(
+        session, user.id, student_id, Action.STUDENT_FINANCE
+    )
+    guardian = facts.effective_guardian(user.id)
+    if student.user_id != user.id and (
+        guardian is None or GuardianPermission.FINANCE not in guardian.permissions
+    ):
+        raise ForbiddenError()
+    return student.user_id != user.id
+
+
+@router.get("/charges/{lesson_id}/reports/{report_id}/screenshot", response_class=Response)
+async def download_report_screenshot(
+    lesson_id: UUID, report_id: UUID, user: CurrentUser, session: SessionDep
+) -> Response:
+    lesson = await session.get(Lesson, lesson_id)
+    if lesson is None:
+        raise NotFoundError("charge_not_found", "Charge not found")
+    if lesson.tutor_id != user.id:
+        await _require_family_finance(session, user, lesson.student_id)
+    row = (
+        await session.execute(
+            select(PaymentReport.screenshot, PaymentReport.screenshot_type).where(
+                PaymentReport.id == report_id, PaymentReport.lesson_id == lesson_id
+            )
+        )
+    ).one_or_none()
+    if row is None or row.screenshot is None or row.screenshot_type is None:
+        raise NotFoundError("payment_screenshot_not_found", "Screenshot not found")
+    extension = row.screenshot_type
+    return Response(
+        content=row.screenshot,
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": f'attachment; filename="receipt.{extension}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )

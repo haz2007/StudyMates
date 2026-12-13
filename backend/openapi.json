@@ -3895,6 +3895,57 @@
         }
       }
     },
+    "/api/payments/charges/{lesson_id}/reports/{report_id}/screenshot": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Download Report Screenshot",
+        "operationId": "download_report_screenshot_api_payments_charges__lesson_id__reports__report_id__screenshot_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lesson Id"
+            }
+          },
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/homework/review-queue": {
       "get": {
         "tags": [
@@ -6797,6 +6848,18 @@
             "maximum": 10000000.0,
             "exclusiveMinimum": 0.0,
             "title": "Amount Kopecks"
+          },
+          "screenshot": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 6990508
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screenshot"
           }
         },
         "type": "object",
@@ -6815,12 +6878,17 @@
           "amount_kopecks": {
             "type": "integer",
             "title": "Amount Kopecks"
+          },
+          "has_screenshot": {
+            "type": "boolean",
+            "title": "Has Screenshot"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "amount_kopecks"
+          "amount_kopecks",
+          "has_screenshot"
         ],
         "title": "ReportOut"
       },

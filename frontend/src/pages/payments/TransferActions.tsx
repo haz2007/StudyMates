@@ -7,9 +7,14 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { formatRubles, kopecksToInput, parseRubles } from "@/lib/money";
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const TYPES = ["image/png", "image/jpeg", "image/webp"];
+
 export function TransferActions({ item }: { item: Charge }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const [screenshot, setScreenshot] = useState<File>();
+  const [fileError, setFileError] = useState<string>();
   const report = useTransferReport(item.lesson_id);
   const pending = item.pending_report;
   const amount = parseRubles(draft);
@@ -23,6 +28,14 @@ export function TransferActions({ item }: { item: Charge }) {
           <strong>{formatRubles(pending.amount_kopecks)}</strong> · ждёт
           подтверждения репетитора
         </p>
+        {pending.has_screenshot ? (
+          <a
+            className="justify-self-start font-semibold text-brand-600 underline"
+            href={`/api/payments/charges/${item.lesson_id}/reports/${pending.id}/screenshot`}
+          >
+            Скачать скриншот оплаты
+          </a>
+        ) : null}
         {item.can_record_payment ? (
           <div className="flex flex-wrap gap-2">
             <Button
@@ -79,6 +92,8 @@ export function TransferActions({ item }: { item: Charge }) {
           aria-expanded={open}
           onClick={() => {
             if (!open) setDraft(kopecksToInput(item.remaining_kopecks));
+            setScreenshot(undefined);
+            setFileError(undefined);
             setOpen(!open);
           }}
         >
@@ -90,9 +105,9 @@ export function TransferActions({ item }: { item: Charge }) {
           className="flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            if (valid)
+            if (valid && !fileError)
               report.mutate(
-                { amount_kopecks: amount },
+                { amount_kopecks: amount, screenshot },
                 { onSuccess: () => setOpen(false) },
               );
           }}
@@ -105,7 +120,33 @@ export function TransferActions({ item }: { item: Charge }) {
               onChange={(event) => setDraft(event.target.value)}
             />
           </Field>
-          <Button type="submit" size="sm" disabled={!valid || report.isPending}>
+          <Field
+            label="Скриншот оплаты"
+            hint="Необязательно. PNG, JPG или WebP до 5 МБ."
+            error={fileError}
+          >
+            <Input
+              type="file"
+              accept={TYPES.join(",")}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                const error =
+                  file &&
+                  (file.size === 0 ||
+                    file.size > MAX_FILE_SIZE ||
+                    !TYPES.includes(file.type))
+                    ? "Выберите PNG, JPG или WebP до 5 МБ."
+                    : undefined;
+                setScreenshot(error ? undefined : file);
+                setFileError(error);
+              }}
+            />
+          </Field>
+          <Button
+            type="submit"
+            size="sm"
+            disabled={!valid || Boolean(fileError) || report.isPending}
+          >
             Отправить на подтверждение
           </Button>
           <FormError error={report.error} />
