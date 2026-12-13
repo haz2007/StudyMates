@@ -102,29 +102,28 @@ export function BookingCalendar({ studentId }: { studentId?: string }) {
   );
 }
 
-const SLOT_MS = 30 * 60 * 1000;
-
-function startWindows(starts: Date[]) {
+function lessonWindows(starts: Date[], durationMinutes: number) {
   const windows: { start: Date; end: Date }[] = [];
   for (const start of starts) {
-    const end = new Date(start.getTime() + SLOT_MS);
+    const end = new Date(start.getTime() + durationMinutes * 60 * 1000);
     const previous = windows.at(-1);
-    if (previous?.end.getTime() === start.getTime()) previous.end = end;
-    else windows.push({ start, end });
+    if (previous && start <= previous.end) {
+      if (end > previous.end) previous.end = end;
+    } else windows.push({ start, end });
   }
   return windows;
 }
 
 function closedWindows(
   range: BusyRange,
-  open: ReturnType<typeof startWindows>,
+  open: ReturnType<typeof lessonWindows>,
 ) {
   const windows: { start: Date; end: Date }[] = [];
   let cursor = new Date(range.start);
   for (const window of open) {
     if (cursor < window.start)
       windows.push({ start: cursor, end: window.start });
-    cursor = window.end;
+    if (window.end > cursor) cursor = window.end;
   }
   const end = new Date(range.end);
   if (cursor < end) windows.push({ start: cursor, end });
@@ -164,8 +163,18 @@ function SlotWeek({
     selected && data
       ? new Date(selected.getTime() + data.duration_minutes * 60 * 1000)
       : undefined;
-  const openWindows = startWindows(starts);
+  const durationMinutes = data?.duration_minutes ?? 0;
+  const openWindows = lessonWindows(starts, durationMinutes);
   const unavailable = data && range ? closedWindows(range, openWindows) : [];
+
+  function startAt(date: Date) {
+    const timestamp = date.getTime();
+    return starts.findLast(
+      (start) =>
+        start.getTime() <= timestamp &&
+        timestamp < start.getTime() + durationMinutes * 60 * 1000,
+    );
+  }
 
   return (
     <>
@@ -185,6 +194,10 @@ function SlotWeek({
           Запись недоступна
         </span>
       </div>
+      <p className="text-sm text-ink-muted">
+        Нажмите или потяните мышью по свободному времени. Календарь выделит
+        занятие целиком.
+      </p>
       {slots.error ? (
         <QueryError error={slots.error} onRetry={() => void slots.refetch()} />
       ) : !data ? (
@@ -238,12 +251,19 @@ function SlotWeek({
                   ]
                 : []),
             ]}
-            dateClick={({ date }) => {
-              const start = starts.find(
-                (candidate) => candidate.getTime() === date.getTime(),
-              );
-              setAt(start?.toISOString());
+            selectable
+            selectMirror
+            selectAllow={({ start, end }) =>
+              Boolean(startAt(start)) &&
+              openWindows.some(
+                (window) => window.start <= start && end <= window.end,
+              )
+            }
+            select={({ start, view }) => {
+              setAt(startAt(start)?.toISOString());
+              view.calendar.unselect();
             }}
+            dateClick={({ date }) => setAt(startAt(date)?.toISOString())}
             datesSet={({ start, end }) => {
               const next = {
                 start: start.toISOString(),
