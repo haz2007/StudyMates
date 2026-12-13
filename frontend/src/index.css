@@ -243,6 +243,10 @@
   border-radius: 8px;
 }
 
+.sm-booking-calendar .fc .fc-bg-event.sm-booking-closed {
+  transform: translateX(1px);
+}
+
 .sm-booking-calendar
   .fc
   .fc-timegrid-col[data-date]
