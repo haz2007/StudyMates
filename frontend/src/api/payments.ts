@@ -43,3 +43,45 @@ export function useRecordPayment(lesson_id: string) {
     onSuccess: () => cache.invalidateQueries({ queryKey: paymentsKey }),
   });
 }
+
+export function useTransferSettings() {
+  return useQuery({
+    queryKey: [...paymentsKey, "transfer-settings"],
+    queryFn: () => unwrap(api.GET("/api/payments/transfer-settings")),
+  });
+}
+
+export function useSaveTransferSettings() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: (url: string | null) =>
+      unwrap(api.PUT("/api/payments/transfer-settings", { body: { url } })),
+    onSuccess: () => cache.invalidateQueries({ queryKey: paymentsKey }),
+  });
+}
+
+export function useTransferReport(lesson_id: string) {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      action:
+        { amount_kopecks: number } | { report_id: string; approved: boolean },
+    ) => {
+      if ("report_id" in action) {
+        return unwrap(
+          api.PUT("/api/payments/charges/{lesson_id}/reports/{report_id}", {
+            params: { path: { lesson_id, report_id: action.report_id } },
+            body: { approved: action.approved },
+          }),
+        );
+      }
+      return unwrap(
+        api.POST("/api/payments/charges/{lesson_id}/reports", {
+          params: { path: { lesson_id } },
+          body: action,
+        }),
+      );
+    },
+    onSuccess: () => cache.invalidateQueries({ queryKey: paymentsKey }),
+  });
+}

@@ -58,6 +58,8 @@ export function invalidFields(error: unknown): Set<string> {
 }
 
 const MESSAGES: Record<string, string> = {
+  payment_report_pending: "По этому начислению уже ждёт подтверждения перевод.",
+  payment_report_reviewed: "Репетитор уже обработал эту отметку об оплате.",
   telegram_not_linked: "Сначала привяжите Telegram в настройках уведомлений.",
   telegram_unavailable: "Бот StudyMates пока не настроен.",
   telegram_already_linked: "Telegram уже привязан. Обновите настройки.",

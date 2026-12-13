@@ -1,7 +1,7 @@
 from datetime import date, datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, ForeignKey, func
+from sqlalchemy import CheckConstraint, ForeignKey, Index, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -29,3 +29,23 @@ class LessonPayment(Base):
     )
     amount_kopecks: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class PaymentReport(Base):
+    __tablename__ = "payment_reports"
+    __table_args__ = (
+        CheckConstraint("amount_kopecks > 0", name="positive_amount"),
+        Index(
+            "ix_payment_reports_pending",
+            "lesson_id",
+            unique=True,
+            postgresql_where=text("approved IS NULL"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    lesson_id: Mapped[UUID] = mapped_column(
+        ForeignKey("lesson_charges.lesson_id", ondelete="CASCADE")
+    )
+    amount_kopecks: Mapped[int]
+    approved: Mapped[bool | None]

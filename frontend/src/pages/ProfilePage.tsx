@@ -26,6 +26,7 @@ import { useCurrentUser } from "@/features/currentUser";
 import { ROLE_LABELS, todayIso } from "@/lib/format";
 import { parseSubjects } from "@/lib/subjects";
 
+import { TransferSettings } from "./payments/TransferSettings";
 import { NotificationSettings } from "./NotificationSettings";
 
 export function ProfilePage() {
@@ -60,6 +61,9 @@ export function ProfilePage() {
             content: <NotificationSettings email={me.email} />,
           },
         ]
+      : []),
+    ...(me.tutor
+      ? [{ id: "payments", label: "Оплаты", content: <TransferSettings /> }]
       : []),
     { id: "roles", label: "Роли", content: <RolesCard me={me} /> },
   ];

@@ -75,6 +75,7 @@ class TutorProfile(Base):
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     subjects: Mapped[list[str]] = mapped_column(ARRAY(String(100)), server_default="{}")
+    payment_url: Mapped[str | None] = mapped_column(String(2048))
     auto_confirm: Mapped[bool] = mapped_column(default=False, server_default=false())
     """Bookings by students and parents are confirmed without the tutor."""
     late_cancel_hours: Mapped[int] = mapped_column(default=24, server_default="24")

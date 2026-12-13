@@ -3542,6 +3542,86 @@
         }
       }
     },
+    "/api/payments/transfer-settings": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Transfer Settings",
+        "operationId": "transfer_settings_api_payments_transfer_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Set Transfer Settings",
+        "operationId": "set_transfer_settings_api_payments_transfer_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/payments": {
       "get": {
         "tags": [
@@ -3682,6 +3762,118 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PaymentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payments/charges/{lesson_id}/reports": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Report Transfer",
+        "operationId": "report_transfer_api_payments_charges__lesson_id__reports_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lesson Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payments/charges/{lesson_id}/reports/{report_id}": {
+      "put": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Review Transfer",
+        "operationId": "review_transfer_api_payments_charges__lesson_id__reports__report_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lesson_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lesson Id"
+            }
+          },
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportDecision"
               }
             }
           }
@@ -4708,6 +4900,27 @@
           "can_record_payment": {
             "type": "boolean",
             "title": "Can Record Payment"
+          },
+          "payment_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Url"
+          },
+          "pending_report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -4723,7 +4936,9 @@
           "remaining_kopecks",
           "due_on",
           "overdue",
-          "can_record_payment"
+          "can_record_payment",
+          "payment_url",
+          "pending_report"
         ],
         "title": "ChargeOut"
       },
@@ -6562,6 +6777,53 @@
         ],
         "title": "RegisterRequest"
       },
+      "ReportDecision": {
+        "properties": {
+          "approved": {
+            "type": "boolean",
+            "title": "Approved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "approved"
+        ],
+        "title": "ReportDecision"
+      },
+      "ReportIn": {
+        "properties": {
+          "amount_kopecks": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Kopecks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount_kopecks"
+        ],
+        "title": "ReportIn"
+      },
+      "ReportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "amount_kopecks": {
+            "type": "integer",
+            "title": "Amount Kopecks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "amount_kopecks"
+        ],
+        "title": "ReportOut"
+      },
       "ReviewIn": {
         "properties": {
           "text": {
@@ -7589,6 +7851,29 @@
           "name"
         ],
         "title": "TemplateSourceCreate"
+      },
+      "TransferSettings": {
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "TransferSettings"
       },
       "TravelRule": {
         "properties": {

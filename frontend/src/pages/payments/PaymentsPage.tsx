@@ -16,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { formatDay } from "@/lib/lessons";
 import { formatRubles, kopecksToInput, parseRubles } from "@/lib/money";
 
+import { TransferActions } from "./TransferActions";
+
 export function PaymentsDisclosure({
   initiallyOpen,
 }: {
@@ -149,7 +151,10 @@ export function PaymentRow({ item }: { item: Charge }) {
           ? ` · срок ${formatDay(new Date(`${item.due_on}T12:00:00`))}`
           : ""}
       </p>
-      {item.can_record_payment && item.remaining_kopecks > 0 ? (
+      <TransferActions item={item} />
+      {item.can_record_payment &&
+      item.remaining_kopecks > 0 &&
+      !item.pending_report ? (
         <Button
           type="button"
           size="sm"
@@ -168,7 +173,7 @@ export function PaymentRow({ item }: { item: Charge }) {
           Записать оплату
         </Button>
       ) : null}
-      {open && item.remaining_kopecks > 0 ? (
+      {open && item.remaining_kopecks > 0 && !item.pending_report ? (
         <form
           className="flex flex-wrap items-end gap-2"
           onSubmit={(event) => {

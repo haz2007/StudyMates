@@ -66,3 +66,59 @@ async def test_explicit_charge_partial_payments_and_access(
     assert seen["paid_kopecks"] == seen["amount_kopecks"] == amount
     assert seen["remaining_kopecks"] == 0
     assert seen["overdue"] is False
+
+
+async def test_parent_reports_and_tutor_confirms_transfer_once(
+    make_client: ClientFactory, session: AsyncSession
+) -> None:
+    tutor, student, tutoring = await linked(make_client)
+    parent = make_client()
+    await register(parent, "parent")
+    lesson = (await book(tutor, tutoring, at(10))).json()
+    lesson_id, student_id = lesson["id"], lesson["student_id"]
+    await accept(parent, await invite_guardian(student, student_id))
+    row = await session.get(Lesson, lesson_id)
+    assert row is not None
+    row.starts_at = utcnow() - timedelta(days=2)
+    row.ends_at = row.starts_at + timedelta(hours=1)
+    await session.commit()
+
+    settings = "/api/payments/transfer-settings"
+    url = "https://bank.example/transfer"
+    assert (await parent.put(settings, json={"url": url})).status_code == 403
+    assert (
+        await tutor.put(settings, json={"url": "http://bank.example/transfer"})
+    ).status_code == 422
+    assert (await tutor.put(settings, json={"url": url})).status_code == 200
+    base = f"/api/payments/charges/{lesson_id}"
+    assert (await tutor.put(base, json={})).status_code == 204
+    query = {"student_id": student_id}
+    [initial] = (await parent.get("/api/payments", params=query)).json()
+    assert initial["payment_url"] == url
+
+    amount = lesson["price_kopecks"] // 2
+    body = {"amount_kopecks": amount}
+    responses = await asyncio.gather(
+        parent.post(f"{base}/reports", json=body), parent.post(f"{base}/reports", json=body)
+    )
+    assert sorted(response.status_code for response in responses) == [204, 409]
+    [pending] = (await tutor.get("/api/payments")).json()
+    assert pending["remaining_kopecks"] == lesson["price_kopecks"]
+    report_id = pending["pending_report"]["id"]
+    review = f"{base}/reports/{report_id}"
+    assert (await parent.put(review, json={"approved": True})).status_code == 404
+    assert (await tutor.put(review, json={"approved": True})).status_code == 204
+    assert (await tutor.put(review, json={"approved": True})).status_code == 204
+    [confirmed] = (await parent.get("/api/payments", params=query)).json()
+    assert confirmed["paid_kopecks"] == amount
+    assert confirmed["pending_report"] is None
+
+    assert (await parent.post(f"{base}/reports", json=body)).status_code == 204
+    [pending] = (await tutor.get("/api/payments")).json()
+    report_id = pending["pending_report"]["id"]
+    assert (
+        await tutor.put(f"{base}/reports/{report_id}", json={"approved": False})
+    ).status_code == 204
+    [rejected] = (await parent.get("/api/payments", params=query)).json()
+    assert rejected["paid_kopecks"] == amount
+    assert rejected["pending_report"] is None

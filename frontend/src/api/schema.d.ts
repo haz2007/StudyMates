@@ -1032,6 +1032,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payments/transfer-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Transfer Settings */
+        get: operations["transfer_settings_api_payments_transfer_settings_get"];
+        /** Set Transfer Settings */
+        put: operations["set_transfer_settings_api_payments_transfer_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payments": {
         parameters: {
             query?: never;
@@ -1077,6 +1095,40 @@ export interface paths {
         put?: never;
         /** Record Payment */
         post: operations["record_payment_api_payments_charges__lesson_id__payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/charges/{lesson_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report Transfer */
+        post: operations["report_transfer_api_payments_charges__lesson_id__reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/charges/{lesson_id}/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Review Transfer */
+        put: operations["review_transfer_api_payments_charges__lesson_id__reports__report_id__put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1480,6 +1532,9 @@ export interface components {
             overdue: boolean;
             /** Can Record Payment */
             can_record_payment: boolean;
+            /** Payment Url */
+            payment_url: string | null;
+            pending_report: components["schemas"]["ReportOut"] | null;
         };
         /** ChildItem */
         ChildItem: {
@@ -2254,6 +2309,26 @@ export interface components {
              */
             birth_date?: string | null;
         };
+        /** ReportDecision */
+        ReportDecision: {
+            /** Approved */
+            approved: boolean;
+        };
+        /** ReportIn */
+        ReportIn: {
+            /** Amount Kopecks */
+            amount_kopecks: number;
+        };
+        /** ReportOut */
+        ReportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount Kopecks */
+            amount_kopecks: number;
+        };
         /** ReviewIn */
         ReviewIn: {
             /** Text */
@@ -2640,6 +2715,11 @@ export interface components {
             timezone?: string | null;
             /** Default Place Id */
             default_place_id?: string | null;
+        };
+        /** TransferSettings */
+        TransferSettings: {
+            /** Url */
+            url: string | null;
         };
         /**
          * TravelRule
@@ -4955,6 +5035,68 @@ export interface operations {
             };
         };
     };
+    transfer_settings_api_payments_transfer_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_transfer_settings_api_payments_transfer_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_charges_api_payments_get: {
         parameters: {
             query?: {
@@ -5031,6 +5173,73 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    report_transfer_api_payments_charges__lesson_id__reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_transfer_api_payments_charges__lesson_id__reports__report_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDecision"];
             };
         };
         responses: {
