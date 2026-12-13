@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { api } from "./client";
 import { unwrap } from "./errors";
@@ -7,13 +12,20 @@ import type { components } from "./schema";
 export type Charge = components["schemas"]["ChargeOut"];
 const paymentsKey = ["payments"] as const;
 
-export function useCharges(student_id?: string, enabled = true) {
-  return useQuery({
+function chargesQuery(student_id?: string) {
+  return {
     queryKey: [...paymentsKey, student_id],
-    enabled,
     queryFn: () =>
       unwrap(api.GET("/api/payments", { params: { query: { student_id } } })),
-  });
+  };
+}
+
+export function useCharges(student_id?: string, enabled = true) {
+  return useQuery({ ...chargesQuery(student_id), enabled });
+}
+
+export function useChildrenCharges(studentIds: string[]) {
+  return useQueries({ queries: studentIds.map((id) => chargesQuery(id)) });
 }
 
 export function useAddCharge(lesson_id: string) {

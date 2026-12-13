@@ -18,6 +18,7 @@ import { LESSON_STATUS, lessonWhen } from "@/lib/lessons";
 import { allows } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
+import { ParentPaymentSummary } from "./payments/ParentPaymentSummary";
 import { PaymentSummary } from "./payments/PaymentSummary";
 import { DashboardWeek } from "./DashboardWeek";
 import { ManualBlocksCard } from "./schedule/ManualBlocksCard";
@@ -374,6 +375,11 @@ export function DashboardPage() {
                 )?.id
               }
             />
+          </div>
+        ) : null}
+        {has("parent") ? (
+          <div className="px-4 pt-4 sm:px-6 sm:pt-6">
+            <ParentPaymentSummary />
           </div>
         ) : null}
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.34fr)]">

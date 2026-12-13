@@ -107,6 +107,50 @@ describe("home page", () => {
     expect(await screen.findByRole("tab", { name: "Заявки" })).toBeVisible();
   });
 
+  it("shows a parent's outstanding amounts and links to the specific charge", async () => {
+    mockApi({
+      "GET /api/me": { body: makeMe({ roles: ["parent"], tutor: null }) },
+      "GET /api/children": {
+        body: [
+          {
+            student_id: "student-1",
+            full_name: "Демо Саша",
+            student: { allowed_actions: ["student.finance"] },
+          },
+        ],
+      },
+      "GET /api/payments": {
+        body: [
+          {
+            lesson_id: "charge-1",
+            student_id: "student-1",
+            subject: "Математика",
+            tutor_name: "Анна",
+            remaining_kopecks: 120000,
+            overdue: true,
+            due_on: null,
+            pending_report: { amount_kopecks: 50000 },
+          },
+        ],
+      },
+    });
+    renderApp("/app");
+    const panel = within(
+      (
+        await screen.findByRole("heading", { name: "К оплате за занятия" })
+      ).closest("section")!,
+    );
+    expect(await panel.findByText("Демо Саша")).toBeVisible();
+    expect(panel.getByText("Просрочено")).toBeVisible();
+    expect(panel.getByText(/ждёт подтверждения/)).toBeVisible();
+    expect(
+      panel.getByRole("link", { name: "Математика · Анна" }),
+    ).toHaveAttribute(
+      "href",
+      "/app/students/student-1?tab=payments&charge=charge-1",
+    );
+  });
+
   it("asks a student about a parent waiting for consent", async () => {
     mockApi({
       "GET /api/me": {

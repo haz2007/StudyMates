@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { useCharges, useRecordPayment, type Charge } from "@/api/payments";
 import {
@@ -67,6 +67,7 @@ export function PaymentsCard({
   embedded?: boolean;
 }) {
   const charges = useCharges(studentId);
+  const [params] = useSearchParams();
   if (charges.isPending) return <Loading />;
   if (charges.error)
     return (
@@ -89,7 +90,11 @@ export function PaymentsCard({
       {charges.data.length ? (
         <ul className="divide-y divide-ink/10">
           {charges.data.map((item) => (
-            <PaymentRow key={item.lesson_id} item={item} />
+            <PaymentRow
+              key={item.lesson_id}
+              item={item}
+              highlighted={params.get("charge") === item.lesson_id}
+            />
           ))}
         </ul>
       ) : (
@@ -107,7 +112,17 @@ export function PaymentsCard({
   );
 }
 
-export function PaymentRow({ item }: { item: Charge }) {
+export function PaymentRow({
+  item,
+  highlighted = false,
+}: {
+  item: Charge;
+  highlighted?: boolean;
+}) {
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (highlighted) row.current?.focus();
+  }, [highlighted]);
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [paymentId, setPaymentId] = useState("");
@@ -123,7 +138,11 @@ export function PaymentRow({ item }: { item: Charge }) {
         : "Ожидает оплаты";
 
   return (
-    <li className="grid gap-2 py-4 first:pt-0 last:pb-0">
+    <li
+      ref={row}
+      tabIndex={highlighted ? -1 : undefined}
+      className="grid scroll-mt-32 gap-2 py-4 first:pt-0 last:pb-0"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold">
           {item.subject} ·{" "}
