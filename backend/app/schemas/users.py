@@ -7,6 +7,7 @@ from pydantic import BaseModel, EmailStr, Field, StringConstraints
 from app.models import Role, User
 from app.models.user import DEFAULT_TIMEZONE
 from app.schemas.common import BirthDate, FullName, Password, Subject, TimeZoneName, Token
+from app.schemas.rules import DayWindowIn
 
 
 class TutorProfileOut(BaseModel):
@@ -61,6 +62,7 @@ class RegisterRequest(BaseModel):
     role: Role
     timezone: TimeZoneName = DEFAULT_TIMEZONE
     birth_date: BirthDate | None = Field(default=None, description="Students only")
+    working_hours: list[DayWindowIn] | None = Field(default=None, min_length=1, max_length=7)
 
 
 class LoginRequest(BaseModel):

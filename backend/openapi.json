@@ -6841,6 +6841,22 @@
             ],
             "title": "Birth Date",
             "description": "Students only"
+          },
+          "working_hours": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DayWindowIn"
+                },
+                "type": "array",
+                "maxItems": 7,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Working Hours"
           }
         },
         "type": "object",

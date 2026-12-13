@@ -54,6 +54,10 @@ export function SchedulePage() {
     ).values(),
   ];
   const student = useStudent(studentId);
+  const tutorCalendar = useCalendar(undefined);
+  const isTutorOfStudent = student.data?.tutorings.some(
+    (item) => item.tutor_id === me.id,
+  );
   const childBookingAccess = student.data?.guardians.some(
     (guardian) =>
       guardian.guardian_id === me.id &&
@@ -138,6 +142,11 @@ export function SchedulePage() {
                       <BusyCalendar
                         studentId={studentId}
                         subjects={subjects}
+                        rules={
+                          studentId && isTutorOfStudent
+                            ? (tutorCalendar.data?.rules ?? calendar.data.rules)
+                            : calendar.data.rules
+                        }
                         places={places}
                         students={studentId ? undefined : students}
                         onSelect={

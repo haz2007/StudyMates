@@ -334,3 +334,23 @@ class TestTutoringSlots:
 
         assert response.status_code == 422
         assert response.json()["error"]["code"] == "own_calendar_only"
+
+
+async def test_tutor_registration_saves_working_hours(client: AsyncClient) -> None:
+    created = await client.post(
+        "/api/auth/register",
+        json={
+            "email": "working-hours@example.com",
+            "password": "valid long password",
+            "full_name": "Test Tutor",
+            "role": "tutor",
+            "working_hours": [{"weekday": 0, "start": "11:00", "end": "19:00"}],
+        },
+    )
+    assert created.status_code == 201, created.text
+    result = await client.get("/api/schedule")
+    assert result.status_code == 200
+    [rule] = result.json()["rules"]
+    assert rule["kind"] == "working_hours"
+    assert rule["hard"] is True
+    assert rule["windows"] == [{"weekday": 0, "start": "11:00:00", "end": "19:00:00"}]

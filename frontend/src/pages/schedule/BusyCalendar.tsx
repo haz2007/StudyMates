@@ -12,7 +12,7 @@ import {
   type BusyRange,
   type CalendarOwner,
 } from "@/api/schedule";
-import type { PlaceOut } from "@/api/types";
+import type { CalendarOut, PlaceOut } from "@/api/types";
 import { useLessons } from "@/api/lessons";
 import { QueryError } from "@/components/states";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ import { useCurrentUser } from "@/features/currentUser";
 import { lessonPanelSearch } from "@/lib/lessonPanel";
 import { browserTimeZone } from "@/lib/format";
 
-import { useDayView } from "./calendarNow";
+import { useDayView, workingHours } from "./calendarNow";
 import { CalendarLegend } from "./CalendarLegend";
 
 // Students' busy time: grey with stripes, so it never reads as one of your classes.
@@ -59,8 +59,10 @@ export function BusyCalendar({
   places,
   onSelect,
   students = [],
+  rules = [],
 }: {
   studentId: CalendarOwner;
+  rules?: CalendarOut["rules"];
   subjects: string[];
   places: PlaceOut[];
   /** Time picked with the mouse; without it the calendar only shows. */
@@ -78,7 +80,7 @@ export function BusyCalendar({
     shown.map((student) => student.id),
     range,
   );
-  const dayView = useDayView();
+  const dayView = useDayView(workingHours(rules));
   const [search] = useSearchParams();
   const navigate = useNavigate();
   // When the page opened: classes that ended before it are drawn pale.
@@ -201,6 +203,15 @@ export function BusyCalendar({
           })}
         </div>
       ) : null}
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="self-end"
+        onClick={dayView.toggleHours}
+      >
+        {dayView.fullDay ? "Сократить день" : "Показать весь день"}
+      </Button>
       <FullCalendar
         plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}
         locale={ruLocale}
@@ -212,7 +223,7 @@ export function BusyCalendar({
         }}
         firstDay={1}
         allDaySlot={false}
-        {...dayView}
+        {...dayView.options}
         selectable={Boolean(onSelect)}
         selectMirror
         select={(info) => {

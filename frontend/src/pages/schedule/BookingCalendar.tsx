@@ -15,6 +15,10 @@ import { useCurrentUser } from "@/features/currentUser";
 import { useReturnState } from "@/features/returnTo";
 import { formatDay, formatTime, slotStarts } from "@/lib/lessons";
 
+import { Button } from "@/components/ui/button";
+
+import { startHours, useDayView } from "./calendarNow";
+
 export function BookingCalendar({ studentId }: { studentId?: string }) {
   const me = useCurrentUser();
   const children = useChildren(
@@ -145,7 +149,16 @@ function SlotWeek({
   }));
   const slots = useBookingSlots(tutoringId, range ?? fallback);
   const data = range && !slots.isPlaceholderData ? slots.data : undefined;
-  const starts = data ? slotStarts(data.free, data.duration_minutes) : [];
+  const candidateStarts = data
+    ? slotStarts(data.free, data.duration_minutes)
+    : [];
+  const dayView = useDayView(
+    startHours(candidateStarts, data?.duration_minutes ?? 0),
+  );
+  const starts = candidateStarts.filter((date) => {
+    const start = date.getHours() * 60 + date.getMinutes();
+    return start >= dayView.hours.start && start < dayView.hours.end;
+  });
   const selected = starts.find((date) => date.toISOString() === at);
   const selectedEnd =
     selected && data
@@ -181,6 +194,15 @@ function SlotWeek({
           На этой неделе свободных слотов нет.
         </p>
       ) : null}
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="self-end"
+        onClick={dayView.toggleHours}
+      >
+        {dayView.fullDay ? "Сократить день" : "Показать весь день"}
+      </Button>
       <div className="min-w-0 overflow-x-auto">
         <div className="sm-booking-calendar min-w-[34rem]">
           <FullCalendar
@@ -194,9 +216,7 @@ function SlotWeek({
               right: "",
             }}
             allDaySlot={false}
-            slotMinTime="00:00:00"
-            slotMaxTime="24:00:00"
-            scrollTime="09:00:00"
+            {...dayView.options}
             height="min(65vh, 39rem)"
             displayEventTime={false}
             slotDuration="00:30:00"

@@ -5,7 +5,8 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import { useMemo, useState } from "react";
 
 import type { BusyRange } from "@/api/schedule";
-import type { AvailabilityOut } from "@/api/types";
+import { Button } from "@/components/ui/button";
+import type { AvailabilityOut, CalendarOut } from "@/api/types";
 import {
   classColors,
   FREE,
@@ -18,7 +19,7 @@ import {
 import { reasonText } from "@/lib/rules";
 import { shadeWeek, type Shade } from "@/lib/shades";
 
-import { useDayView } from "./calendarNow";
+import { useDayView, workingHours } from "./calendarNow";
 import { CalendarLegend, type LegendItem } from "./CalendarLegend";
 
 const SHADES: Record<Shade, { color: string; classNames?: string[] }> = {
@@ -51,17 +52,19 @@ const LEGEND: LegendItem[] = [
 export function AvailabilityCalendar({
   result,
   subjects,
+  rules,
   partnerName,
   onRange,
   onPick,
 }: {
   result: AvailabilityOut | undefined;
   subjects: string[];
+  rules: CalendarOut["rules"];
   partnerName: string | null;
   onRange: (range: BusyRange) => void;
   onPick: (start: string) => void;
 }) {
-  const dayView = useDayView();
+  const dayView = useDayView(workingHours(rules));
   // When the page opened: classes that ended before it are drawn pale.
   const [now] = useState(() => Date.now());
   const events = useMemo(() => {
@@ -138,6 +141,15 @@ export function AvailabilityCalendar({
 
   return (
     <div className="flex flex-col gap-3">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="self-end"
+        onClick={dayView.toggleHours}
+      >
+        {dayView.fullDay ? "Сократить день" : "Показать весь день"}
+      </Button>
       <FullCalendar
         plugins={[timeGridPlugin, interactionPlugin]}
         locale={ruLocale}
@@ -145,7 +157,7 @@ export function AvailabilityCalendar({
         headerToolbar={{ left: "prev,next today", center: "title", right: "" }}
         firstDay={1}
         allDaySlot={false}
-        {...dayView}
+        {...dayView.options}
         slotEventOverlap={false}
         events={events}
         eventDidMount={({ el, event }) => {

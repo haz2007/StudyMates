@@ -2329,6 +2329,8 @@ export interface components {
              * @description Students only
              */
             birth_date?: string | null;
+            /** Working Hours */
+            working_hours?: components["schemas"]["DayWindowIn"][] | null;
         };
         /** ReportDecision */
         ReportDecision: {

@@ -21,8 +21,10 @@ from app.core.security import (
     password_needs_rehash,
     verify_password,
 )
-from app.models import PasswordResetToken, RefreshSession, Role, User
+from app.domain.rules import RuleKind
+from app.models import PasswordResetToken, RefreshSession, Role, SchedulingRule, User
 from app.models.base import utcnow
+from app.schemas.rules import WorkingHoursRule
 from app.schemas.users import RegisterRequest
 from app.services import audit
 from app.services.users import assign_role
@@ -67,6 +69,17 @@ async def register(session: AsyncSession, data: RegisterRequest) -> User:
     except IntegrityError as exc:
         await session.rollback()
         raise ConflictError("email_taken", "This email is already registered") from exc
+
+    if data.role is Role.TUTOR and data.working_hours is not None:
+        rule = WorkingHoursRule(kind="working_hours", windows=data.working_hours)
+        session.add(
+            SchedulingRule(
+                user_id=user.id,
+                kind=RuleKind.WORKING_HOURS,
+                hard=True,
+                params=rule.params(),
+            )
+        )
 
     audit.record(
         session,

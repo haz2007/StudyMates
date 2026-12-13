@@ -276,6 +276,7 @@ function RulesEditor({
           <Suspense fallback={<Loading label="Загружаем календарь…" />}>
             <AvailabilityCalendar
               result={availability.data}
+              rules={canManage ? previewRules : calendar.rules}
               subjects={calendar.subjects}
               partnerName={partnerName}
               onRange={(next) =>
