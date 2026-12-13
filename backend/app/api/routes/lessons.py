@@ -4,9 +4,9 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, BackgroundTasks, Query, status
 
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import CurrentUser, MailerDep, SessionDep
 from app.api.errors import ERROR_RESPONSES
 from app.core.errors import AppError
 from app.domain.permissions import Action, can
@@ -23,7 +23,7 @@ from app.schemas.lessons import (
     SeriesOut,
 )
 from app.schemas.schedule import check_busy_range
-from app.services import availability, lessons, students
+from app.services import availability, lessons, notifications, students
 
 router = APIRouter(prefix="/lessons", tags=["lessons"], responses=ERROR_RESPONSES)
 
@@ -57,49 +57,106 @@ async def booking_slots(
     return await availability.booking_slots(session, user, tutoring_id, params)
 
 
+def _notify(
+    background: BackgroundTasks, mailer: MailerDep, user: CurrentUser, view: lessons.LessonView
+) -> None:
+    background.add_task(
+        notifications.notify_student,
+        mailer,
+        view.lesson.student_id,
+        user.id,
+        "/app/student?tab=lessons",
+    )
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
-async def book_lesson(body: LessonBookIn, user: CurrentUser, session: SessionDep) -> LessonOut:
+async def book_lesson(
+    body: LessonBookIn,
+    user: CurrentUser,
+    session: SessionDep,
+    background: BackgroundTasks,
+    mailer: MailerDep,
+) -> LessonOut:
     """Book a lesson. The tutor's own booking is confirmed; a student's or a parent's waits
     for the tutor unless the tutor confirms bookings automatically. 409 `slot_unavailable`:
     the time is not free; 409 `slot_taken`: someone booked it a moment earlier."""
-    return LessonOut.of(await lessons.book(session, user, body.tutoring_id, body.starts_at))
+    view = await lessons.book(session, user, body.tutoring_id, body.starts_at)
+    _notify(background, mailer, user, view)
+    return LessonOut.of(view)
 
 
 @router.post("/series", status_code=status.HTTP_201_CREATED)
-async def book_series(body: SeriesBookIn, user: CurrentUser, session: SessionDep) -> SeriesOut:
+async def book_series(
+    body: SeriesBookIn,
+    user: CurrentUser,
+    session: SessionDep,
+    background: BackgroundTasks,
+    mailer: MailerDep,
+) -> SeriesOut:
     """Weekly lessons: the same weekday and time for 2 to 26 weeks. Weeks not free for both
-    are left out and listed; 409 `series_unavailable` when none is free."""
+    are left out and listed, 409 `series_unavailable` when none is free."""
     result = await lessons.book_series(session, user, body.tutoring_id, body.starts_at, body.weeks)
+    if result.booked:
+        _notify(background, mailer, user, result.booked[0])
     return SeriesOut.of(result)
 
 
 @router.post("/series/{series_id}/cancel")
 async def cancel_series(
-    series_id: UUID, body: LessonCancelIn, user: CurrentUser, session: SessionDep
+    series_id: UUID,
+    body: LessonCancelIn,
+    user: CurrentUser,
+    session: SessionDep,
+    background: BackgroundTasks,
+    mailer: MailerDep,
 ) -> list[LessonOut]:
     """Cancel every lesson of the series still ahead."""
     views = await lessons.cancel_series(session, user, series_id, body.reason)
+    if views:
+        _notify(background, mailer, user, views[0])
     return [LessonOut.of(view) for view in views]
 
 
 @router.post("/{lesson_id}/confirm")
-async def confirm_lesson(lesson_id: UUID, user: CurrentUser, session: SessionDep) -> LessonOut:
-    return LessonOut.of(await lessons.confirm(session, user, lesson_id))
+async def confirm_lesson(
+    lesson_id: UUID,
+    user: CurrentUser,
+    session: SessionDep,
+    background: BackgroundTasks,
+    mailer: MailerDep,
+) -> LessonOut:
+    view = await lessons.confirm(session, user, lesson_id)
+    _notify(background, mailer, user, view)
+    return LessonOut.of(view)
 
 
 @router.post("/{lesson_id}/cancel")
 async def cancel_lesson(
-    lesson_id: UUID, body: LessonCancelIn, user: CurrentUser, session: SessionDep
+    lesson_id: UUID,
+    body: LessonCancelIn,
+    user: CurrentUser,
+    session: SessionDep,
+    background: BackgroundTasks,
+    mailer: MailerDep,
 ) -> LessonOut:
     """The tutor cancelling a request declines it."""
-    return LessonOut.of(await lessons.cancel(session, user, lesson_id, body.reason))
+    view = await lessons.cancel(session, user, lesson_id, body.reason)
+    _notify(background, mailer, user, view)
+    return LessonOut.of(view)
 
 
 @router.post("/{lesson_id}/reschedule")
 async def reschedule_lesson(
-    lesson_id: UUID, body: LessonRescheduleIn, user: CurrentUser, session: SessionDep
+    lesson_id: UUID,
+    body: LessonRescheduleIn,
+    user: CurrentUser,
+    session: SessionDep,
+    background: BackgroundTasks,
+    mailer: MailerDep,
 ) -> LessonOut:
-    return LessonOut.of(await lessons.reschedule(session, user, lesson_id, body.starts_at))
+    view = await lessons.reschedule(session, user, lesson_id, body.starts_at)
+    _notify(background, mailer, user, view)
+    return LessonOut.of(view)
 
 
 async def _detail(

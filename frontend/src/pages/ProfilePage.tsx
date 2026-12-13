@@ -26,6 +26,8 @@ import { useCurrentUser } from "@/features/currentUser";
 import { ROLE_LABELS, todayIso } from "@/lib/format";
 import { parseSubjects } from "@/lib/subjects";
 
+import { NotificationSettings } from "./NotificationSettings";
+
 export function ProfilePage() {
   const me = useCurrentUser();
   const initials = me.full_name
@@ -47,6 +49,15 @@ export function ProfilePage() {
             id: "booking",
             label: "Запись и отмена",
             content: <ProfileForm key="booking" me={me} section="booking" />,
+          },
+        ]
+      : []),
+    ...(me.student
+      ? [
+          {
+            id: "notifications",
+            label: "Уведомления",
+            content: <NotificationSettings email={me.email} />,
           },
         ]
       : []),

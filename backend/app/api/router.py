@@ -10,6 +10,7 @@ from app.api.routes import (
     invitations,
     lessons,
     me,
+    notifications,
     payments,
     schedule,
     students,
@@ -32,3 +33,4 @@ api_router.include_router(study.router)
 api_router.include_router(homework_files.router)
 api_router.include_router(payments.router)
 api_router.include_router(homework_queue.router)
+api_router.include_router(notifications.router)

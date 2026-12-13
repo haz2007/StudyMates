@@ -58,6 +58,9 @@ export function invalidFields(error: unknown): Set<string> {
 }
 
 const MESSAGES: Record<string, string> = {
+  telegram_not_linked: "Сначала привяжите Telegram в настройках уведомлений.",
+  telegram_unavailable: "Бот StudyMates пока не настроен.",
+  telegram_already_linked: "Telegram уже привязан. Обновите настройки.",
   charge_ineligible:
     "Начисление доступно для платного прошедшего занятия или поздней отмены.",
   payment_exceeds_balance:

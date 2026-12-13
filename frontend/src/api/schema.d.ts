@@ -743,7 +743,7 @@ export interface paths {
         /**
          * Book Series
          * @description Weekly lessons: the same weekday and time for 2 to 26 weeks. Weeks not free for both
-         *     are left out and listed; 409 `series_unavailable` when none is free.
+         *     are left out and listed, 409 `series_unavailable` when none is free.
          */
         post: operations["book_series_api_lessons_series_post"];
         delete?: never;
@@ -1097,6 +1097,59 @@ export interface paths {
         get: operations["review_queue_api_homework_review_queue_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Preferences */
+        get: operations["get_preferences_api_notifications_preferences_get"];
+        /** Set Preferences */
+        put: operations["set_preferences_api_notifications_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/telegram/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Telegram Link */
+        post: operations["telegram_link_api_notifications_telegram_link_post"];
+        /** Disconnect */
+        delete: operations["disconnect_api_notifications_telegram_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/telegram/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Telegram Webhook */
+        post: operations["telegram_webhook_api_notifications_telegram_webhook_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2141,6 +2194,26 @@ export interface components {
             /** Address */
             address?: string | null;
         };
+        /** PreferencesIn */
+        PreferencesIn: {
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "off" | "email" | "telegram";
+        };
+        /** PreferencesOut */
+        PreferencesOut: {
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "off" | "email" | "telegram";
+            /** Telegram Available */
+            telegram_available: boolean;
+            /** Telegram Connected */
+            telegram_connected: boolean;
+        };
         /** ReasonOut */
         ReasonOut: {
             kind: components["schemas"]["ZoneKind"];
@@ -2443,6 +2516,28 @@ export interface components {
             skipped: number;
             /** Truncated */
             truncated: boolean;
+        };
+        /** TelegramChat */
+        TelegramChat: {
+            /** Id */
+            id: number;
+            /** Type */
+            type: string;
+        };
+        /** TelegramLinkOut */
+        TelegramLinkOut: {
+            /** Url */
+            url: string;
+        };
+        /** TelegramMessage */
+        TelegramMessage: {
+            chat: components["schemas"]["TelegramChat"];
+            /** Text */
+            text?: string | null;
+        };
+        /** TelegramUpdate */
+        TelegramUpdate: {
+            message?: components["schemas"]["TelegramMessage"] | null;
         };
         /** TemplateEntryIn */
         TemplateEntryIn: {
@@ -4974,6 +5069,159 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ReviewQueueItem"][];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_preferences_api_notifications_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_preferences_api_notifications_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    telegram_link_api_notifications_telegram_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramLinkOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    disconnect_api_notifications_telegram_link_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    telegram_webhook_api_notifications_telegram_webhook_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Telegram-Bot-Api-Secret-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

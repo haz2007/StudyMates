@@ -42,6 +42,20 @@ class Settings(BaseSettings):
     schedule_horizon_days: int = 180
     ics_sync_interval_minutes: int = 360
 
+    telegram_bot_token: SecretStr | None = None
+    telegram_bot_username: str = Field(default="", pattern=r"^[A-Za-z0-9_]{0,32}$")
+    telegram_webhook_secret: SecretStr | None = None
+
+    @property
+    def telegram_configured(self) -> bool:
+        return bool(
+            self.telegram_bot_token
+            and self.telegram_bot_token.get_secret_value()
+            and self.telegram_bot_username
+            and self.telegram_webhook_secret
+            and self.telegram_webhook_secret.get_secret_value()
+        )
+
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_username: str | None = None

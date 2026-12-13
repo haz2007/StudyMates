@@ -2,17 +2,17 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, BackgroundTasks, status
 from pydantic import AwareDatetime, BaseModel, StringConstraints
 from sqlalchemy import delete, select
 
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import CurrentUser, MailerDep, SessionDep
 from app.api.errors import ERROR_RESPONSES
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.domain.permissions import Action, GuardianPermission
 from app.models import Homework, HomeworkFile, Lesson, TutorStudent
 from app.models.base import utcnow
-from app.services import audit, students
+from app.services import audit, notifications, students
 
 router = APIRouter(
     prefix="/students/{student_id}/homework", tags=["homework"], responses=ERROR_RESPONSES
@@ -101,7 +101,12 @@ async def list_homework(
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def assign_homework(
-    student_id: UUID, body: AssignmentIn, user: CurrentUser, session: SessionDep
+    student_id: UUID,
+    body: AssignmentIn,
+    user: CurrentUser,
+    session: SessionDep,
+    background: BackgroundTasks,
+    mailer: MailerDep,
 ) -> HomeworkOut:
     student, _ = await students.get_student_for(
         session, user.id, student_id, Action.STUDENT_HOMEWORK
@@ -139,6 +144,9 @@ async def assign_homework(
     )
     result = HomeworkOut.of(row, tutoring, tutor=True)
     await session.commit()
+    background.add_task(
+        notifications.notify_student, mailer, student_id, user.id, "/app/student?tab=homework"
+    )
     return result
 
 
@@ -185,7 +193,13 @@ async def submit_homework(
 
 @router.post("/{homework_id}/review")
 async def review_homework(
-    student_id: UUID, homework_id: UUID, body: ReviewIn, user: CurrentUser, session: SessionDep
+    student_id: UUID,
+    homework_id: UUID,
+    body: ReviewIn,
+    user: CurrentUser,
+    session: SessionDep,
+    background: BackgroundTasks,
+    mailer: MailerDep,
 ) -> HomeworkOut:
     student, _ = await students.get_student_for(
         session, user.id, student_id, Action.STUDENT_HOMEWORK
@@ -208,6 +222,9 @@ async def review_homework(
     )
     result = HomeworkOut.of(row, tutoring, tutor=True)
     await session.commit()
+    background.add_task(
+        notifications.notify_student, mailer, student_id, user.id, "/app/student?tab=homework"
+    )
     return result
 
 
