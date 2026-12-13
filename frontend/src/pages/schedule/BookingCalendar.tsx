@@ -17,6 +17,7 @@ import { formatDay, formatTime, slotStarts } from "@/lib/lessons";
 
 import { Button } from "@/components/ui/button";
 
+import { CalendarLegend } from "./CalendarLegend";
 import { startHours, useDayView } from "./calendarNow";
 
 export function BookingCalendar({ studentId }: { studentId?: string }) {
@@ -178,22 +179,6 @@ function SlotWeek({
 
   return (
     <>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
-        <span className="inline-flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="size-3 rounded-sm border border-ink/20 bg-white"
-          />
-          Можно записаться
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="sm-booking-closed size-3 rounded-sm"
-          />
-          Запись недоступна
-        </span>
-      </div>
       <p className="text-sm text-ink-muted">
         Нажмите или потяните мышью по свободному времени. Календарь выделит
         занятие целиком.
@@ -278,6 +263,19 @@ function SlotWeek({
           />
         </div>
       </div>
+      <CalendarLegend
+        items={[
+          {
+            label: "Можно записаться",
+            style: { backgroundColor: "#fff", borderColor: "#b5c1bd" },
+          },
+          {
+            label: "Запись недоступна",
+            className: "sm-booking-closed",
+            style: {},
+          },
+        ]}
+      />
       {starts.length ? (
         <div className="flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-sm font-semibold">
