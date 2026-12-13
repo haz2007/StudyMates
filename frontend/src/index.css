@@ -243,21 +243,17 @@
   border-radius: 0.375rem;
 }
 
-.fc
+.sm-booking-calendar
+  .fc
   .fc-timegrid-col[data-date]
   + .fc-timegrid-col[data-date]
-  > .fc-timegrid-col-frame::after,
-.fc .fc-col-header-cell[data-date] + .fc-col-header-cell[data-date]::after {
+  > .fc-timegrid-col-frame::after {
   content: "";
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
-  width: 2px;
-  background: #98a6a1;
+  width: 1px;
+  background: var(--fc-border-color);
   z-index: 4;
   pointer-events: none;
-}
-
-.fc .fc-col-header-cell[data-date] {
-  position: relative;
 }
