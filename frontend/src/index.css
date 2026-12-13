@@ -244,7 +244,7 @@
 }
 
 .sm-booking-calendar .fc .fc-bg-event.sm-booking-closed {
-  margin-inline: 1.5px;
+  margin-inline: 1.5px 0.5px;
 }
 
 .sm-booking-calendar
