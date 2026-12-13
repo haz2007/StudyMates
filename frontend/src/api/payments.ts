@@ -66,8 +66,8 @@ export function useTransferSettings() {
 export function useSaveTransferSettings() {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: (url: string | null) =>
-      unwrap(api.PUT("/api/payments/transfer-settings", { body: { url } })),
+    mutationFn: (body: components["schemas"]["TransferSettings"]) =>
+      unwrap(api.PUT("/api/payments/transfer-settings", { body })),
     onSuccess: () => cache.invalidateQueries({ queryKey: paymentsKey }),
   });
 }

@@ -1551,6 +1551,10 @@ export interface components {
             can_record_payment: boolean;
             /** Payment Url */
             payment_url: string | null;
+            /** Payment Phone */
+            payment_phone: string | null;
+            /** Payment Bank */
+            payment_bank: string | null;
             pending_report: components["schemas"]["ReportOut"] | null;
         };
         /** ChildItem */
@@ -2741,6 +2745,10 @@ export interface components {
         TransferSettings: {
             /** Url */
             url: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Bank */
+            bank?: string | null;
         };
         /**
          * TravelRule

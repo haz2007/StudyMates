@@ -96,6 +96,12 @@ async def test_parent_reports_and_tutor_confirms_transfer_once(
     query = {"student_id": student_id}
     [initial] = (await parent.get("/api/payments", params=query)).json()
     assert initial["payment_url"] == url
+    details = {"url": url, "phone": "+79000000000", "bank": "Test Bank"}
+    assert (await tutor.put(settings, json=details)).json() == details
+    [with_details] = (await parent.get("/api/payments", params=query)).json()
+    assert with_details["payment_phone"] == details["phone"]
+    assert with_details["payment_bank"] == details["bank"]
+    assert (await parent.get(settings)).status_code == 403
 
     amount = lesson["price_kopecks"] // 2
     invalid_report = {"amount_kopecks": amount, "screenshot": "PGh0bWw+"}

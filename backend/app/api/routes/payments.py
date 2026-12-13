@@ -1,11 +1,12 @@
 from base64 import b64decode
 from binascii import Error as Base64Error
 from datetime import date, datetime
+from typing import Annotated
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, Response
-from pydantic import AnyHttpUrl, BaseModel, Field, field_validator
+from pydantic import AnyHttpUrl, BaseModel, Field, StringConstraints, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
@@ -43,6 +44,11 @@ class PaymentIn(BaseModel):
 
 class TransferSettings(BaseModel):
     url: AnyHttpUrl | None = Field(max_length=2048)
+    phone: str | None = Field(default=None, pattern=r"^\+7[0-9]{10}$")
+    bank: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+        | None
+    ) = None
 
     @field_validator("url")
     @classmethod
@@ -92,7 +98,13 @@ class ReportOut(BaseModel):
 async def transfer_settings(user: CurrentUser) -> TransferSettings:
     if user.tutor_profile is None:
         raise ForbiddenError()
-    return TransferSettings.model_validate({"url": user.tutor_profile.payment_url})
+    return TransferSettings.model_validate(
+        {
+            "url": user.tutor_profile.payment_url,
+            "phone": user.tutor_profile.payment_phone,
+            "bank": user.tutor_profile.payment_bank,
+        }
+    )
 
 
 @router.put("/transfer-settings")
@@ -102,8 +114,12 @@ async def set_transfer_settings(
     if user.tutor_profile is None:
         raise ForbiddenError()
     user.tutor_profile.payment_url = str(body.url) if body.url else None
+    if "phone" in body.model_fields_set:
+        user.tutor_profile.payment_phone = body.phone
+    if "bank" in body.model_fields_set:
+        user.tutor_profile.payment_bank = body.bank
     await session.commit()
-    return body
+    return await transfer_settings(user)
 
 
 class ChargeOut(BaseModel):
@@ -120,6 +136,8 @@ class ChargeOut(BaseModel):
     overdue: bool
     can_record_payment: bool
     payment_url: str | None
+    payment_phone: str | None
+    payment_bank: str | None
     pending_report: ReportOut | None
 
 
@@ -141,6 +159,8 @@ async def list_charges(
             User.timezone,
             TutorStudent.subject,
             TutorProfile.payment_url,
+            TutorProfile.payment_phone,
+            TutorProfile.payment_bank,
             PaymentReport,
             func.coalesce(paid.c.total, 0),
         )
@@ -190,6 +210,8 @@ async def list_charges(
             ),
             can_record_payment=lesson.tutor_id == user.id,
             payment_url=payment_url if total < charge.amount_kopecks else None,
+            payment_phone=payment_phone if total < charge.amount_kopecks else None,
+            payment_bank=payment_bank if total < charge.amount_kopecks else None,
             pending_report=ReportOut(
                 id=report.id,
                 amount_kopecks=report.amount_kopecks,
@@ -206,6 +228,8 @@ async def list_charges(
             timezone,
             subject,
             payment_url,
+            payment_phone,
+            payment_bank,
             report,
             total,
         ) in rows

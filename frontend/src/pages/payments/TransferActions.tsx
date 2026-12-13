@@ -69,6 +69,9 @@ export function TransferActions({ item }: { item: Charge }) {
 
   return (
     <div className="grid gap-2">
+      {item.payment_phone ? (
+        <SbpDetails phone={item.payment_phone} bank={item.payment_bank} />
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {item.payment_url ? (
           <Button asChild size="sm">
@@ -77,14 +80,14 @@ export function TransferActions({ item }: { item: Charge }) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Открыть ссылку банка
+              Перейти к оплате через СБП
             </a>
           </Button>
-        ) : (
+        ) : !item.payment_phone ? (
           <p className="basis-full text-sm text-ink-muted">
             Ссылку для перевода можно уточнить у репетитора.
           </p>
-        )}
+        ) : null}
         <Button
           type="button"
           size="sm"
@@ -152,6 +155,37 @@ export function TransferActions({ item }: { item: Charge }) {
           <FormError error={report.error} />
         </form>
       ) : null}
+    </div>
+  );
+}
+
+function SbpDetails({ phone, bank }: { phone: string; bank: string | null }) {
+  const [status, setStatus] = useState("");
+  return (
+    <div className="grid gap-1 rounded-xl bg-surface p-3 text-sm">
+      <strong>Перевод по номеру через СБП</strong>
+      <p className="select-all tabular-nums">
+        {phone}
+        {bank ? ` · ${bank}` : ""}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          type="button"
+          variant="outline"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(phone);
+              setStatus("Номер скопирован");
+            } catch {
+              setStatus("Скопируйте номер из строки выше.");
+            }
+          }}
+        >
+          Скопировать номер
+        </Button>
+        <span role="status">{status}</span>
+      </div>
     </div>
   );
 }

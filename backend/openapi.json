@@ -4963,6 +4963,28 @@
             ],
             "title": "Payment Url"
           },
+          "payment_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Phone"
+          },
+          "payment_bank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Bank"
+          },
           "pending_report": {
             "anyOf": [
               {
@@ -4989,6 +5011,8 @@
           "overdue",
           "can_record_payment",
           "payment_url",
+          "payment_phone",
+          "payment_bank",
           "pending_report"
         ],
         "title": "ChargeOut"
@@ -7935,6 +7959,31 @@
               }
             ],
             "title": "Url"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+7[0-9]{10}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "bank": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank"
           }
         },
         "type": "object",
