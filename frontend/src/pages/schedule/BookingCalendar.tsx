@@ -134,10 +134,19 @@ function SlotWeek({
 
   return (
     <>
-      <p className="text-sm text-ink-muted">
-        Зелёная зона показывает, когда можно начать занятие. Нажмите на нужное
-        время или выберите его из списка.
-      </p>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+        <span className="inline-flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="size-3 rounded-sm bg-brand-500/25"
+          />
+          Можно записаться
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span aria-hidden="true" className="size-3 rounded-sm bg-ink/10" />
+          Запись недоступна
+        </span>
+      </div>
       {slots.error ? (
         <QueryError error={slots.error} onRetry={() => void slots.refetch()} />
       ) : !data ? (
@@ -148,7 +157,7 @@ function SlotWeek({
         </p>
       ) : null}
       <div className="min-w-0 overflow-x-auto">
-        <div className="min-w-[34rem]">
+        <div className="sm-booking-calendar min-w-[34rem]">
           <FullCalendar
             plugins={[timeGridPlugin, interactionPlugin]}
             locale={ruLocale}
@@ -170,7 +179,7 @@ function SlotWeek({
               ...startWindows(starts).map((window) => ({
                 ...window,
                 display: "background" as const,
-                backgroundColor: "#bfe5d6",
+                backgroundColor: "rgb(14 124 107 / 0.22)",
               })),
               ...(selected
                 ? [

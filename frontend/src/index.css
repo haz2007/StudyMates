@@ -218,3 +218,15 @@
     overflow-wrap: anywhere;
   }
 }
+
+.sm-booking-calendar .fc .fc-timegrid-slots {
+  background: rgb(19 32 30 / 0.045);
+}
+
+.sm-booking-calendar .fc .fc-timegrid-col.fc-day-today {
+  background: transparent;
+}
+
+.sm-booking-calendar .fc .fc-timegrid-slot {
+  border-color: rgb(19 32 30 / 0.14);
+}
