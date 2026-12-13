@@ -4,9 +4,11 @@ import { useReviewQueue } from "@/api/homework";
 import { EmptyState, Loading, QueryError } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { useReturnState } from "@/features/returnTo";
 import { formatDateTime } from "@/lib/format";
 
 export function ReviewQueueCard() {
+  const returnState = useReturnState();
   const queue = useReviewQueue(true);
   return (
     <Card>
@@ -35,6 +37,7 @@ export function ReviewQueueCard() {
               </div>
               <Button asChild size="sm" variant="outline">
                 <Link
+                  state={returnState}
                   to={`/app/students/${item.student_id}?tab=homework&assignment=${item.id}`}
                 >
                   Проверить работу

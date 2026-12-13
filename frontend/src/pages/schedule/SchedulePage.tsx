@@ -1,6 +1,5 @@
-import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 
 import { ApiError } from "@/api/errors";
 import { useCalendar } from "@/api/schedule";
@@ -9,6 +8,8 @@ import { PageHeader } from "@/components/AppLayout";
 import { EmptyState, Loading, QueryError } from "@/components/states";
 import { Card, CardContent } from "@/components/ui/card";
 import { TabCount, Tabs } from "@/components/ui/tabs";
+import { BackLink } from "@/components/ui/back-link";
+import { useReturnTo } from "@/features/returnTo";
 import { useCurrentUser } from "@/features/currentUser";
 import { allows } from "@/lib/permissions";
 
@@ -48,13 +49,11 @@ export function SchedulePage() {
   ];
   const student = useStudent(studentId);
 
+  const { to, contextual } = useReturnTo(
+    studentId ? `/app/students/${studentId}` : "/app",
+  );
   const back = studentId ? (
-    <Link
-      to={`/app/students/${studentId}`}
-      className="inline-flex items-center gap-1 self-start text-sm font-semibold text-ink-muted hover:text-ink"
-    >
-      <ArrowLeft aria-hidden="true" className="size-4" />К ученику
-    </Link>
+    <BackLink to={to} label={contextual ? "Назад" : "К ученику"} />
   ) : null;
 
   if (calendar.isPending) return <Loading />;

@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 
 import { AppLayout } from "@/components/AppLayout";
 import { RoleGate } from "@/features/RoleGate";
@@ -14,7 +14,6 @@ import { InvitePage } from "@/pages/InvitePage";
 import { LessonsPage } from "@/pages/lessons/LessonsPage";
 import { BookLessonPage } from "@/pages/lessons/BookLessonPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
-import { PaymentsPage } from "@/pages/payments/PaymentsPage";
 import { ParentPage } from "@/pages/parent/ParentPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { SchedulePage } from "@/pages/schedule/SchedulePage";
@@ -85,7 +84,10 @@ export const routes: RouteObject[] = [
           },
           { path: "lessons", element: <LessonsPage /> },
           { path: "lessons/book/:tutoringId", element: <BookLessonPage /> },
-          { path: "payments", element: <PaymentsPage /> },
+          {
+            path: "payments",
+            element: <Navigate to="/app/lessons?section=payments" replace />,
+          },
           { path: "profile", element: <ProfilePage /> },
         ],
       },

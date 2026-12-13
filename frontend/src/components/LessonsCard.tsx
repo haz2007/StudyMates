@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { useReturnState } from "@/features/returnTo";
 import {
   useCancelLesson,
   useCancelSeries,
@@ -47,6 +48,7 @@ export function LessonsCard({
   filter?: "requests" | "upcoming" | "history";
   emptyHint?: string;
 }) {
+  const returnState = useReturnState();
   const me = useCurrentUser();
   const [now] = useState(() => Date.now());
   const range = {
@@ -226,6 +228,7 @@ export function LessonsCard({
                     >
                       <Link
                         to={`/app/lessons/book/${lesson.tutoring_id}?student=${lesson.student_id}&reschedule=${lesson.id}`}
+                        state={returnState}
                       >
                         Перенести
                       </Link>

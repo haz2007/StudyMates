@@ -31,7 +31,7 @@ export function PaymentSummary() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <CardTitle>К оплате · {formatRubles(total)}</CardTitle>
         <Button asChild size="sm" variant="outline">
-          <Link to="/app/payments">Все оплаты</Link>
+          <Link to="/app/lessons?section=payments">Раскрыть оплаты</Link>
         </Button>
       </div>
       <ul className="divide-y divide-ink/10">

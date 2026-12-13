@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 
@@ -29,6 +29,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
+import { useReturnTo } from "@/features/returnTo";
 import { useCurrentUser } from "@/features/currentUser";
 import {
   byDay,
@@ -82,11 +84,15 @@ export function BookLessonPage() {
   const [picked, setPicked] = useState<Date | null>(null);
   const [done, setDone] = useState<Done | null>(null);
 
-  const listHref = isTutor
-    ? "/app/tutor?tab=lessons"
-    : me.student?.id === studentId
-      ? "/app/student?tab=lessons"
-      : `/app/students/${studentId}?tab=lessons`;
+  const fallback =
+    studentId && !isTutor && me.student?.id !== studentId
+      ? `/app/students/${studentId}?tab=lessons`
+      : isTutor
+        ? "/app/lessons"
+        : me.student?.id === studentId
+          ? "/app/student?tab=lessons"
+          : "/app/lessons";
+  const { to: listHref, contextual } = useReturnTo(fallback);
   const duration = slots.data?.duration_minutes ?? tutoring?.duration_minutes;
   const starts = slots.data
     ? slotStarts(slots.data.free, slots.data.duration_minutes)
@@ -140,12 +146,7 @@ export function BookLessonPage() {
 
   return (
     <>
-      <Link
-        to={listHref}
-        className="inline-flex items-center gap-1 self-start text-sm font-semibold text-ink-muted hover:text-ink"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />К занятиям
-      </Link>
+      <BackLink to={listHref} label={contextual ? "Назад" : "К занятиям"} />
       <PageHeader
         title={rescheduleId ? "Перенос занятия" : "Запись на занятие"}
         description={

@@ -5,6 +5,7 @@ import type { StudentDetail } from "@/api/types";
 import { LessonsCard } from "@/components/LessonsCard";
 import { Button } from "@/components/ui/button";
 import { TabCount, Tabs, type Tab } from "@/components/ui/tabs";
+import { useReturnState } from "@/features/returnTo";
 import { allows } from "@/lib/permissions";
 
 import { PaymentsCard } from "../payments/PaymentsPage";
@@ -29,6 +30,7 @@ export function StudentOverview({
   /** More tabs after the student's own: the student's cabinet adds invitations. */
   extraTabs?: Tab[];
 }) {
+  const returnState = useReturnState();
   const can = (action: StudentDetail["allowed_actions"][number]) =>
     allows(student.allowed_actions, action);
   const showGuardians =
@@ -108,6 +110,7 @@ export function StudentOverview({
       {can("student.schedule") ? (
         <Button asChild variant="outline" className="self-start">
           <Link
+            state={returnState}
             to={
               isSelf ? "/app/schedule" : `/app/students/${student.id}/schedule`
             }

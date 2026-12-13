@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { useReturnState } from "@/features/returnTo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 
@@ -52,8 +53,8 @@ export function LessonDrawer() {
       }}
       className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-lg overflow-y-auto bg-white p-0 text-ink shadow-xl backdrop:bg-ink/35"
     >
-      <div className="grid min-h-full content-start gap-5 p-5 sm:p-7">
-        <header className="flex items-center justify-between gap-3">
+      <div className="grid min-h-full content-start gap-5 px-5 pb-5 sm:px-7 sm:pb-7">
+        <header className="sticky top-0 z-10 -mx-5 flex items-center justify-between gap-3 border-b border-ink/10 bg-white px-5 py-3 sm:-mx-7 sm:px-7">
           <h2 id="lesson-drawer-title" className="text-xl font-extrabold">
             Занятие
           </h2>
@@ -74,6 +75,7 @@ export function LessonDrawer() {
 }
 
 function LessonDetails({ id }: { id: string }) {
+  const returnState = useReturnState();
   const me = useCurrentUser();
   const cache = useQueryClient();
   const key = [...lessonsKey, "detail", id];
@@ -213,6 +215,7 @@ function LessonDetails({ id }: { id: string }) {
             <Button asChild variant="outline" size="sm">
               <Link
                 to={`/app/lessons/book/${lesson.tutoring_id}?student=${lesson.student_id}&reschedule=${id}`}
+                state={returnState}
               >
                 Перенести
               </Link>
@@ -287,6 +290,7 @@ function LessonHomework({
   tutoringId: string;
   isTutor: boolean;
 }) {
+  const returnState = useReturnState();
   const homework = useHomework(studentId);
   const items = (homework.data ?? []).filter((item) => item.lesson_id === id);
   const href = `${studentHref}?tab=homework`;
@@ -325,6 +329,7 @@ function LessonHomework({
         className="justify-self-start"
       >
         <Link
+          state={returnState}
           to={
             isTutor ? `${href}&fromLesson=${id}&tutoring=${tutoringId}` : href
           }

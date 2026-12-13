@@ -1,4 +1,4 @@
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
@@ -9,6 +9,8 @@ import {
   useUpdateSource,
 } from "@/api/schedule";
 import type { CalendarOut, SourceOut, WeekParity } from "@/api/types";
+import { BackLink } from "@/components/ui/back-link";
+import { useReturnTo } from "@/features/returnTo";
 import { PageHeader } from "@/components/AppLayout";
 import {
   EmptyState,
@@ -53,13 +55,11 @@ export function TemplateEditorPage() {
   const schedulePath = studentId
     ? `/app/students/${studentId}/schedule`
     : "/app/schedule";
+  const { to: returnHref, contextual } = useReturnTo(
+    `${schedulePath}?tab=sources`,
+  );
   const back = (
-    <Link
-      to={schedulePath}
-      className="inline-flex items-center gap-1 self-start text-sm font-semibold text-ink-muted hover:text-ink"
-    >
-      <ArrowLeft aria-hidden="true" className="size-4" />К расписанию
-    </Link>
+    <BackLink to={returnHref} label={contextual ? "Назад" : "К источникам"} />
   );
 
   if (calendar.isPending) return <Loading />;
@@ -100,7 +100,7 @@ export function TemplateEditorPage() {
         calendar={calendar.data}
         source={source}
         studentId={studentId}
-        schedulePath={schedulePath}
+        schedulePath={returnHref}
       />
     </>
   );

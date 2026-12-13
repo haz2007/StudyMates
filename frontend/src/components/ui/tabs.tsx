@@ -69,14 +69,14 @@ export function Tabs({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex gap-1 self-start overflow-x-auto rounded-xl bg-ink/5 p-1 max-sm:self-stretch">
+      <div className="flex gap-1 self-start overflow-x-auto rounded-xl bg-ink/5 p-1 max-sm:flex-wrap max-sm:self-stretch">
         {beforeTabs}
         <div
           ref={list}
           role="tablist"
           aria-label={label}
           onKeyDown={onKeyDown}
-          className="flex shrink-0 gap-1"
+          className="flex shrink-0 gap-1 max-sm:w-full max-sm:flex-wrap"
         >
           {tabs.map((tab) => {
             const selected = tab === current;

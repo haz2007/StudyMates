@@ -1,6 +1,7 @@
 import { CalendarPlus } from "lucide-react";
 import { Link } from "react-router";
 
+import { useReturnState } from "@/features/returnTo";
 import type { StudentDetail } from "@/api/types";
 import { EmptyState } from "@/components/states";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ export function TutoringsCard({
   student: StudentDetail;
   isSelf: boolean;
 }) {
+  const returnState = useReturnState();
   const me = useCurrentUser();
   // Who books: the student, a parent who sees the schedule, the tutor for their own
   // subject. Another tutor of the student sees the list, not a way to book.
@@ -56,6 +58,7 @@ export function TutoringsCard({
                 <Button asChild size="sm" className="ml-auto">
                   <Link
                     to={`/app/lessons/book/${tutoring.id}?student=${student.id}`}
+                    state={returnState}
                   >
                     <CalendarPlus aria-hidden="true" />
                     {tutoring.tutor_id === me.id

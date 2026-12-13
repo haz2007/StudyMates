@@ -10,6 +10,7 @@ import { useStudent, useTutorStudents } from "@/api/students";
 import type { Role } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { useReturnState } from "@/features/returnTo";
 import { useCurrentUser } from "@/features/currentUser";
 import { plural } from "@/lib/format";
 import { lessonPanelSearch } from "@/lib/lessonPanel";
@@ -33,6 +34,7 @@ type Todo = {
 export function DashboardPage() {
   const me = useCurrentUser();
   const navigate = useNavigate();
+  const returnState = useReturnState();
   const [params, setParams] = useSearchParams();
   const [adding, setAdding] = useState(false);
   const [openAction, setOpenAction] = useState<"book" | "busy">();
@@ -308,7 +310,7 @@ export function DashboardPage() {
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (bookingOptions.some((option) => option.href === booking))
-                    void navigate(booking);
+                    void navigate(booking, { state: returnState });
                 }}
               >
                 <label className="grid gap-1 text-sm font-semibold">
@@ -394,6 +396,7 @@ export function DashboardPage() {
 }
 
 function TodoCard({ todos }: { todos: Todo[] }) {
+  const returnState = useReturnState();
   return (
     <Card className="order-first self-start lg:order-none">
       <CardHeader>
@@ -429,7 +432,9 @@ function TodoCard({ todos }: { todos: Todo[] }) {
               <span>{todo.text}</span>
             </span>
             <Button asChild size="sm" variant="outline">
-              <Link to={todo.to}>{todo.action}</Link>
+              <Link to={todo.to} state={returnState}>
+                {todo.action}
+              </Link>
             </Button>
           </li>
         ))}

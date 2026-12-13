@@ -2,6 +2,7 @@ import { CalendarSearch, Pencil } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
+import { useReturnState } from "@/features/returnTo";
 import { useTutorStudents, useUpdateTutoring } from "@/api/students";
 import type { TutorStudentItem } from "@/api/types";
 import {
@@ -56,6 +57,7 @@ function TutoringRow({
   item: TutorStudentItem;
   subjects: readonly string[];
 }) {
+  const returnState = useReturnState();
   const [editing, setEditing] = useState(false);
 
   return (
@@ -78,7 +80,10 @@ function TutoringRow({
         {editing ? null : (
           <div className="ml-auto flex gap-1">
             <Button asChild variant="ghost" size="sm">
-              <Link to={`/app/schedule/rules?tutoring=${item.id}`}>
+              <Link
+                to={`/app/schedule/rules?tutoring=${item.id}`}
+                state={returnState}
+              >
                 <CalendarSearch aria-hidden="true" />
                 Свободное время
               </Link>

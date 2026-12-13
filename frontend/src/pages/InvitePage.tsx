@@ -34,10 +34,18 @@ export function InvitePage() {
   const preview = useInvitationPreview(token);
   const me = useMe();
   const here = `/invite/${token}`;
+  const footer = (
+    <Link
+      className="font-semibold text-brand-600 underline"
+      to={me.data ? "/app" : "/"}
+    >
+      {me.data ? "В кабинет" : "На сайт StudyMates"}
+    </Link>
+  );
 
   if (preview.isPending || me.isPending) {
     return (
-      <AuthLayout title="Приглашение">
+      <AuthLayout title="Приглашение" footer={footer}>
         <Loading />
       </AuthLayout>
     );
@@ -46,7 +54,7 @@ export function InvitePage() {
     const notFound =
       preview.error instanceof ApiError && preview.error.status === 404;
     return (
-      <AuthLayout title="Приглашение">
+      <AuthLayout title="Приглашение" footer={footer}>
         <Alert tone="error">
           {notFound
             ? "Приглашение не найдено. Проверьте, что ссылка скопирована целиком."
@@ -63,7 +71,7 @@ export function InvitePage() {
       : `${invitation.inviter_name} приглашает вас как родителя`;
 
   return (
-    <AuthLayout title={title}>
+    <AuthLayout title={title} footer={footer}>
       <Offer invitation={invitation} />
       {invitation.status !== "pending" ? (
         <Alert tone="error">{CLOSED[invitation.status]}</Alert>

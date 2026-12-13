@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router";
 
 import { useAddCharge, useCharges } from "@/api/payments";
 import type { LessonOut } from "@/api/types";
@@ -7,6 +6,7 @@ import { FormError } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PaymentRow } from "@/pages/payments/PaymentsPage";
 import { formatRubles } from "@/lib/money";
 
 export function LessonChargeAction({ lesson }: { lesson: LessonOut }) {
@@ -15,19 +15,27 @@ export function LessonChargeAction({ lesson }: { lesson: LessonOut }) {
   const add = useAddCharge(lesson.id);
   const charges = useCharges();
 
-  if (
-    add.isSuccess ||
-    charges.data?.some((charge) => charge.lesson_id === lesson.id)
-  ) {
+  const charge = charges.data?.find((item) => item.lesson_id === lesson.id);
+  if (charge) {
     return (
-      <Link
-        className="self-start text-sm font-semibold text-brand-600 underline"
-        to="/app/payments"
-      >
-        Открыть оплаты
-      </Link>
+      <details className="rounded-lg border border-ink/10 px-3 py-2">
+        <summary className="cursor-pointer text-sm font-semibold">
+          {charge.remaining_kopecks
+            ? `Остаток к оплате · ${formatRubles(charge.remaining_kopecks)}`
+            : "Оплачено"}
+        </summary>
+        <ul className="mt-2 border-t border-ink/10">
+          <PaymentRow item={charge} />
+        </ul>
+      </details>
     );
   }
+  if (add.isSuccess)
+    return (
+      <p className="text-sm font-semibold text-brand-600">
+        Начисление сохранено
+      </p>
+    );
 
   return (
     <div className="grid gap-2">

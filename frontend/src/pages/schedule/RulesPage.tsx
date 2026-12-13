@@ -1,6 +1,5 @@
-import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 
 import {
   useAvailability,
@@ -18,6 +17,8 @@ import type {
   RuleKind,
   SlotOut,
 } from "@/api/types";
+import { BackLink } from "@/components/ui/back-link";
+import { useReturnTo } from "@/features/returnTo";
 import { PageHeader } from "@/components/AppLayout";
 import {
   EmptyState,
@@ -90,13 +91,9 @@ export function RulesPage() {
   const schedulePath = studentId
     ? `/app/students/${studentId}/schedule`
     : "/app/schedule";
+  const { to: returnHref, contextual } = useReturnTo(schedulePath);
   const back = (
-    <Link
-      to={schedulePath}
-      className="inline-flex items-center gap-1 self-start text-sm font-semibold text-ink-muted hover:text-ink"
-    >
-      <ArrowLeft aria-hidden="true" className="size-4" />К расписанию
-    </Link>
+    <BackLink to={returnHref} label={contextual ? "Назад" : "К расписанию"} />
   );
 
   if (calendar.isPending) return <Loading />;

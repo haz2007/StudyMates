@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { LogOut, UserRound } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
 import { Logo } from "@/components/Logo";
@@ -65,7 +65,7 @@ export function AppLayout() {
 
   return (
     <div className="sm-app min-h-dvh">
-      <header className="border-b border-ink/10 bg-white">
+      <header className="sticky top-0 z-30 border-b border-ink/10 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <Link to="/app" aria-label="StudyMates, на главную">
             <Logo className="h-8 w-auto" />
@@ -107,9 +107,15 @@ export function AppLayout() {
                 ))}
               </select>
             ) : null}
-            <Button asChild variant="ghost" size="icon">
+            <Button asChild variant="ghost" size="sm">
               <NavLink to="/app/profile" aria-label="Профиль" title="Профиль">
-                <UserRound aria-hidden="true" />
+                <span
+                  aria-hidden="true"
+                  className="grid size-7 place-items-center rounded-full bg-brand-50 text-xs font-extrabold text-brand-600"
+                >
+                  {me.full_name.trim().charAt(0).toUpperCase()}
+                </span>
+                <span className="hidden sm:inline">Профиль</span>
               </NavLink>
             </Button>
             <Button asChild variant="ghost" size="icon">
@@ -120,7 +126,7 @@ export function AppLayout() {
           </div>
         </div>
       </header>
-      <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
       {new URLSearchParams(search).has("lesson") ? (

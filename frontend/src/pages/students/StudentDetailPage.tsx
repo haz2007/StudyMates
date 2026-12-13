@@ -1,12 +1,13 @@
-import { ArrowLeft } from "lucide-react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 
 import { ApiError } from "@/api/errors";
 import { useStudent } from "@/api/students";
 import type { Me, StudentDetail } from "@/api/types";
 import { PageHeader } from "@/components/AppLayout";
 import { EmptyState, Loading, QueryError } from "@/components/states";
+import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
+import { useReturnTo } from "@/features/returnTo";
 import { useCurrentUser } from "@/features/currentUser";
 import { formatDate } from "@/lib/format";
 
@@ -19,15 +20,8 @@ export function StudentDetailPage() {
   const { data, isPending, error, refetch } = useStudent(studentId);
 
   const target = backTo(me, data);
-  const back = (
-    <Link
-      to={target.to}
-      className="inline-flex items-center gap-1 self-start text-sm font-semibold text-ink-muted hover:text-ink"
-    >
-      <ArrowLeft aria-hidden="true" className="size-4" />
-      {target.label}
-    </Link>
-  );
+  const { to, contextual } = useReturnTo(target.to);
+  const back = <BackLink to={to} label={contextual ? "Назад" : target.label} />;
 
   if (isPending) return <Loading />;
   if (error) {

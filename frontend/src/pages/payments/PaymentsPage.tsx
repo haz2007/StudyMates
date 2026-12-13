@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { useCharges, useRecordPayment, type Charge } from "@/api/payments";
-import { PageHeader } from "@/components/AppLayout";
 import {
   EmptyState,
   FormError,
@@ -17,16 +16,54 @@ import { Input } from "@/components/ui/input";
 import { formatDay } from "@/lib/lessons";
 import { formatRubles, kopecksToInput, parseRubles } from "@/lib/money";
 
-export function PaymentsPage() {
+export function PaymentsDisclosure({
+  initiallyOpen,
+}: {
+  initiallyOpen: boolean;
+}) {
+  const panel = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(initiallyOpen);
+  const charges = useCharges();
+  const outstanding = (charges.data ?? []).reduce(
+    (total, item) => total + item.remaining_kopecks,
+    0,
+  );
+
+  useEffect(() => {
+    if (initiallyOpen) panel.current?.querySelector("summary")?.focus();
+  }, [initiallyOpen]);
+
   return (
-    <>
-      <PageHeader title="Оплаты" />
-      <PaymentsCard />
-    </>
+    <details
+      ref={panel}
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      className="scroll-mt-32 rounded-2xl border border-ink/10 bg-white"
+    >
+      <summary className="cursor-pointer rounded-2xl px-4 py-4 font-bold sm:px-6">
+        Оплаты
+        {outstanding > 0 ? (
+          <span className="ml-3 text-sm text-brand-600">
+            {formatRubles(outstanding)} к оплате
+          </span>
+        ) : null}
+      </summary>
+      {open ? (
+        <div className="border-t border-ink/10 p-3 sm:p-4">
+          <PaymentsCard embedded />
+        </div>
+      ) : null}
+    </details>
   );
 }
 
-export function PaymentsCard({ studentId }: { studentId?: string }) {
+export function PaymentsCard({
+  studentId,
+  embedded = false,
+}: {
+  studentId?: string;
+  embedded?: boolean;
+}) {
   const charges = useCharges(studentId);
   if (charges.isPending) return <Loading />;
   if (charges.error)
@@ -41,7 +78,7 @@ export function PaymentsCard({ studentId }: { studentId?: string }) {
     0,
   );
   return (
-    <Card>
+    <Card className={embedded ? "border-0 p-0 shadow-none sm:p-0" : undefined}>
       <CardTitle>
         {amount
           ? `К оплате · ${formatRubles(amount)}`
@@ -59,7 +96,7 @@ export function PaymentsCard({ studentId }: { studentId?: string }) {
           занятий.
         </EmptyState>
       )}
-      {!studentId ? (
+      {!studentId && !embedded ? (
         <Button asChild size="sm" variant="outline" className="self-start">
           <Link to="/app/lessons?tab=history">История занятий</Link>
         </Button>
@@ -68,7 +105,7 @@ export function PaymentsCard({ studentId }: { studentId?: string }) {
   );
 }
 
-function PaymentRow({ item }: { item: Charge }) {
+export function PaymentRow({ item }: { item: Charge }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [paymentId, setPaymentId] = useState("");

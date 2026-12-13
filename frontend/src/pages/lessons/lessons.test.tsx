@@ -89,6 +89,26 @@ describe("lessons", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("reveals payments in place without leaving the selected tab", async () => {
+    mockApi({
+      "GET /api/me": { body: makeMe() },
+      "GET /api/lessons": { body: [] },
+      "GET /api/payments": { body: [] },
+    });
+    const { user, router } = renderApp("/app/lessons?tab=history");
+    await user.click(await screen.findByText("Оплаты", { exact: true }));
+    expect(
+      await screen.findByRole("heading", {
+        name: "Неоплаченных начислений нет",
+      }),
+    ).toBeVisible();
+    expect(router.state.location.pathname).toBe("/app/lessons");
+    expect(screen.getByRole("tab", { name: "История" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
   it("a student picks a free time and waits for the tutor", async () => {
     const { calls } = mockApi({
       "GET /api/me": {

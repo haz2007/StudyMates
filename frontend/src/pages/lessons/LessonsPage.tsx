@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { useChildren } from "@/api/students";
 import { PageHeader } from "@/components/AppLayout";
@@ -8,11 +8,14 @@ import { EmptyState, Loading, QueryError } from "@/components/states";
 import { Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
+import { PaymentsDisclosure } from "@/pages/payments/PaymentsPage";
 import { ReviewQueueCard } from "@/pages/students/ReviewQueueCard";
 import { useCurrentUser } from "@/features/currentUser";
 
 export function LessonsPage() {
   const { roles } = useCurrentUser();
+  const [params] = useSearchParams();
+  const showPayments = params.get("section") === "payments";
   const canBook = roles.includes("tutor") || roles.includes("student");
   const children = useChildren(roles.includes("parent"));
   const [pickedChild, setPickedChild] = useState("");
@@ -25,16 +28,18 @@ export function LessonsPage() {
 
   return (
     <>
-      <PageHeader title="Занятия" />
-      {canBook && !studentId ? (
-        <Button asChild variant="outline" className="self-start">
-          <Link to="/app?add=lesson">
-            {roles.includes("tutor")
-              ? "Назначить занятие"
-              : "Записаться на занятие"}
-          </Link>
-        </Button>
-      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PageHeader title="Занятия" />
+        {canBook && !studentId ? (
+          <Button asChild variant="outline" className="self-start">
+            <Link to="/app?add=lesson">
+              {roles.includes("tutor")
+                ? "Назначить занятие"
+                : "Записаться на занятие"}
+            </Link>
+          </Button>
+        ) : null}
+      </div>
       {roles.includes("parent") && visibleChildren.length > 0 ? (
         <label className="grid gap-1 self-start text-sm font-semibold">
           Чьи занятия
@@ -52,9 +57,10 @@ export function LessonsPage() {
         </label>
       ) : null}
       {canBook && !studentId ? (
-        <Button asChild size="sm" variant="outline" className="self-start">
-          <Link to="/app/payments">Оплаты</Link>
-        </Button>
+        <PaymentsDisclosure
+          key={String(showPayments)}
+          initiallyOpen={showPayments}
+        />
       ) : null}
       {!canBook && roles.includes("parent") && children.isPending ? (
         <Loading />
